@@ -100,8 +100,9 @@ def replay(port, open_browser):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("command", nargs="?", default="up", choices=("replay", "up", "status", "down", "profile"),
-                        help="up (the default) starts the cluster and the dashboard, down removes the cluster.")
+    parser.add_argument("command", nargs="?", default="up", choices=("replay", "up", "status", "down", "uninstall", "profile"),
+                        help="up (the default) starts the demo, Ctrl+C stops it, down removes the cluster, "
+                             "uninstall also removes the container images.")
     parser.add_argument("--lanes", default="default",
                         help="Comma-separated methods. By default nakhoda, hpa, fasthpa and phpa. A run measures as many at once as the machine fits.")
     parser.add_argument("--check-capacity", action="store_true", help="Test all application replicas at cap on a fresh cluster.")
@@ -134,6 +135,9 @@ def main():
 
     if args.command == "down":
         cluster.down()
+    elif args.command == "uninstall":
+        cluster.uninstall()
+        prereqs.installed_note()
     elif args.command == "status":
         cluster.status()
     elif args.command == "profile":
@@ -141,6 +145,8 @@ def main():
 
         profile_capacity.main()
     else:
+        if prereqs.already_running():
+            return
         prereqs.newer_version()
         prereqs.ensure_docker()
         if not cluster.KUBECONFIG.exists():
@@ -162,8 +168,16 @@ def main():
 
         from server import application
 
-        asyncio.run(serve_dashboard(application(lanes, args.replica_cap, engine, photos), cluster.KUBECONFIG,
-                                    not args.no_browser))
+        try:
+            asyncio.run(serve_dashboard(application(lanes, args.replica_cap, engine, photos), cluster.KUBECONFIG,
+                                        not args.no_browser))
+        except KeyboardInterrupt:
+            pass
+        finally:
+            # Ctrl+C ends the demo. The stopped cluster frees the memory of Docker and keeps
+            # its state, and ./demo.sh starts it again.
+            if cluster.KUBECONFIG.is_file():
+                cluster.stop()
 
 
 if __name__ == "__main__":

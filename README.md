@@ -39,8 +39,10 @@ under Nakhoda, HPA, FastHPA and PredictiveHPA. Download it from the
 ./demo.sh
 ```
 
-The script checks for Docker, kubectl and Python 3.12 or later, and offers to install what
-is missing. [docs/details.md](docs/details.md) describes how the demo works.
+The demo runs on your machine, not on a server of ours. The script checks for Docker,
+kubectl and Python 3.12 or later, and offers to install what is missing. Ctrl+C stops the
+demo, and `./demo.sh uninstall` removes its cluster and container images before you delete
+the folder. [docs/details.md](docs/details.md) describes how the demo works.
 
 ## Links
 

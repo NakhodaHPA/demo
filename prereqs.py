@@ -77,6 +77,7 @@ def macos(state):
     if shutil.which("brew") and ask("Docker is not running on this Mac. Install Colima and the Docker "
                                     "command line with Homebrew?"):
         subprocess.run(["brew", "install", "colima", "docker"], check=True)
+        remember("brew", "colima", "docker")
         start_colima()
         return
     raise ValueError(f"Install Docker Desktop from {DOCKER_DESKTOP}, start it, and run ./demo.sh again.")
@@ -93,6 +94,7 @@ def linux(state):
     if state == "missing" and shutil.which("curl") and ask("Docker is not installed. Install it with the "
                                                            "official script from get.docker.com (needs sudo)?"):
         subprocess.run(["sh", "-c", "curl -fsSL https://get.docker.com | sudo sh"], check=True)
+        remember("get.docker.com")
         subprocess.run(["sudo", "usermod", "-aG", "docker", os.environ.get("USER", "")], check=False)
         raise ValueError("Docker is installed. Log out and in once, so that your user may use it, "
                          "and run ./demo.sh again.")
@@ -110,6 +112,7 @@ def windows(state):
                                                              "Desktop with winget?"):
         subprocess.run(["winget", "install", "-e", "--id", "Docker.DockerDesktop",
                         "--accept-package-agreements", "--accept-source-agreements"], check=True)
+        remember("winget", "Docker.DockerDesktop")
         raise ValueError("Docker Desktop is installed. Start it once, then run ./demo.ps1 again.")
     raise ValueError(f"Install Docker Desktop from {DOCKER_DESKTOP}, start it, and run ./demo.ps1 again.")
 
@@ -121,6 +124,38 @@ def ensure_docker():
     {"Darwin": macos, "Linux": linux, "Windows": windows}.get(platform.system(), linux)(state)
     if not wait_for_docker():
         raise ValueError("Docker does not answer yet. Wait until it has started and run ./demo.sh again.")
+
+
+INSTALLED = ROOT / ".demo" / "installed-by-demo.json"
+REMOVE = {
+    "brew": "colima delete && brew uninstall colima docker",
+    "get.docker.com": "see https://docs.docker.com/engine/install/ for your distribution",
+    "winget": "winget uninstall Docker.DockerDesktop",
+}
+
+
+def remember(how, *what):
+    INSTALLED.parent.mkdir(exist_ok=True)
+    INSTALLED.write_text(json.dumps({"how": how, "what": list(what)}))
+
+
+def installed_note():
+    """Tell the user how to remove the tools that the demo installed for them."""
+    if INSTALLED.exists():
+        how = json.loads(INSTALLED.read_text())["how"]
+        print(f"The demo installed Docker for you. If you no longer need it, remove it with: {REMOVE[how]}")
+
+
+def already_running():
+    """True if a demo already serves the dashboard on this machine."""
+    try:
+        with urllib.request.urlopen("http://127.0.0.1:17881/api/config", timeout=2) as response:
+            json.load(response)
+    except (OSError, ValueError):
+        return False
+    print(f"The demo already runs. Open {PAGE}?local=1 or http://127.0.0.1:17881. "
+          "Press Ctrl+C in its terminal to stop it.")
+    return True
 
 
 def newer_version():

@@ -67,13 +67,14 @@
         <h2>Run it on your machine</h2>
         <p class="small warning-text" id="get-note" hidden></p>
         <a class="btn primary" id="download" href="nakhoda-demo.zip" download>Download the demo</a>
-        <p class="small">Unzip it and run one command in its folder. It installs what is missing, after asking you.</p>
+        <p class="small">It runs on your machine, not on a server of ours. Unzip it and run one command in its folder. It installs what is missing, after asking you.</p>
         <pre class="cmd"><code>./demo.sh</code></pre>
         <p class="small">Your results then play next to ours.</p>
       </aside>
       <aside class="live" id="live" hidden>
         <fieldset id="lane-select"><legend>Measure on this machine</legend></fieldset>
         <p class="small batch-note" id="batch-note"></p>
+        <p class="small">This runs on your machine, and your results stay there. Ctrl+C in the terminal stops the demo.</p>
         <div class="live-buttons">
           <button id="start" class="btn primary" type="button" title="One autoscaler at a time, 15 minutes each after a warm-up">Start</button>
           <button id="stop" class="btn" type="button" disabled title="End the run that is measuring">Stop</button>

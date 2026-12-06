@@ -535,6 +535,10 @@ def up(lanes, cap, *, startup_delay_s=DEFAULT_STARTUP_DELAY_S, rebuild=True, che
             "burst some pods may stay Pending. Give Docker more resources or lower --replica-cap.")
         print("Warning: " + engine["warning"], flush=True)
     binary = k3d(download=True)
+    if exists(binary) and cluster_owner().is_file() and not ensure_running(binary):
+        # Our results live in .demo/recordings on the host, so a new cluster loses nothing.
+        print("The demo cluster did not start again. We create a new one.", flush=True)
+        k3d_run(binary, "cluster", "delete", CLUSTER)
     if exists(binary):
         if not cluster_owner().is_file():
             raise ValueError(f"A cluster named {CLUSTER} already exists outside this checkout.")
@@ -587,6 +591,52 @@ def up(lanes, cap, *, startup_delay_s=DEFAULT_STARTUP_DELAY_S, rebuild=True, che
     engine["k3s_image"] = K3S_IMAGE
     engine["startup_delay_s"] = startup_delay_s
     return engine
+
+
+def ensure_running(binary):
+    """Start the cluster again after Ctrl+C or a restart of Docker. False if it does not answer."""
+    clusters = json.loads(k3d_run(binary, "cluster", "list", "--output", "json", capture=True)) or []
+    info = next((item for item in clusters if item["name"] == CLUSTER), None)
+    try:
+        if info and info.get("serversRunning", 0) < info.get("serversCount", 1):
+            print("Starting the demo cluster again.", flush=True)
+            k3d_run(binary, "cluster", "start", CLUSTER, "--wait", "--timeout", "180s")
+        config = k3d_run(binary, "kubeconfig", "get", CLUSTER, capture=True)
+        with tempfile.NamedTemporaryFile("w", dir=STATE, suffix=".yaml") as handle:
+            handle.write(config)
+            handle.flush()
+            for _ in range(30):
+                if subprocess.run([kubectl_binary(), "--kubeconfig", handle.name, "get", "--raw", "/readyz"],
+                                  capture_output=True, timeout=20).returncode == 0:
+                    return True
+                time.sleep(3)
+    except (subprocess.SubprocessError, OSError):
+        pass
+    return False
+
+
+def stop():
+    """Stop the cluster's containers and keep its state, so the next start is quick."""
+    binary = k3d()
+    if cluster_owner().is_file() and Path(binary).is_file() and exists(binary):
+        print("Stopping the demo cluster. Run ./demo.sh to continue, or ./demo.sh down to remove it.", flush=True)
+        k3d_run(binary, "cluster", "stop", CLUSTER)
+
+
+DEMO_IMAGES = [*IMAGES.values(), PHPA_IMAGE, K3S_IMAGE.split("@")[0],
+               f"ghcr.io/k3d-io/k3d-proxy:{K3D_VERSION.lstrip('v')}", f"ghcr.io/k3d-io/k3d-tools:{K3D_VERSION.lstrip('v')}"]
+
+
+def uninstall():
+    """Remove the cluster and the container images of the demo. The folder stays."""
+    down()
+    present = [image for image in DEMO_IMAGES
+               if subprocess.run(["docker", "image", "inspect", image], capture_output=True).returncode == 0]
+    for image in present:
+        # An image that another container still uses stays.
+        subprocess.run(["docker", "image", "rm", image], capture_output=True)
+    print("Removed the demo cluster and its container images. Delete this folder to remove the rest.",
+          flush=True)
 
 
 def down():
