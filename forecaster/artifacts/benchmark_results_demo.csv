@@ -1,0 +1,2 @@
+model,train_time_s,inference_time_ms,inference_std_ms,mae,rmse,mape,spike_recall,spike_precision
+nhits,174.89,7.52,0.39,0.0012,0.0012,0.1704,1.0,0.5

@@ -1,0 +1,31 @@
+{
+  "schema_version": 2,
+  "input_unit": "requests_per_second",
+  "output_unit": "cpu_cores",
+  "cpu_signal": "kubernetes_metrics_api",
+  "cpu_request_cores_per_pod": 0.2,
+  "model_input_divisor": 1.0,
+  "model_output_multiplier": 1.0,
+  "model_output_semantics": "workload_cpu",
+  "training_replicas": 0,
+  "idle_cpu_per_replica": 0.0029274590000000003,
+  "fixed_replica_counts": [
+    12
+  ],
+  "quantiles": [
+    0.5,
+    0.9,
+    0.95,
+    0.99
+  ],
+  "training_rps_range": [
+    15,
+    290
+  ],
+  "hold_seconds_per_rate": 55,
+  "machine": {
+    "architecture": "aarch64",
+    "docker_cpus": 14,
+    "docker_memory_mib": 30031
+  }
+}

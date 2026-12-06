@@ -1,0 +1,155 @@
+"""Start, inspect, or remove the local Nakhoda demo."""
+
+import argparse
+import asyncio
+import json
+from concurrent.futures import ThreadPoolExecutor
+import os
+import subprocess
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent
+STATE = ROOT / ".demo"
+
+
+def install_environment(python):
+    import hashlib
+    import venv
+
+    if not python.exists():
+        venv.EnvBuilder(with_pip=True).create(python.parents[1])
+    requirements = ROOT / "requirements.txt"
+    digest = hashlib.sha256(requirements.read_bytes()).hexdigest()
+    installed = python.parents[1] / "requirements.sha256"
+    if not installed.exists() or digest != installed.read_text():
+        subprocess.run([python, "-m", "pip", "install", "-r", requirements], check=True)
+        installed.write_text(digest)
+
+
+async def serve_dashboard(app, kubeconfig):
+    import uvicorn
+
+    server = uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=17881, access_log=False))
+
+    async def watch_cluster():
+        while kubeconfig.is_file():
+            await asyncio.sleep(0.5)
+        server.should_exit = True
+
+    watcher = asyncio.create_task(watch_cluster())
+    print("Dashboard available at http://127.0.0.1:17881", flush=True)
+    try:
+        await server.serve()
+    finally:
+        watcher.cancel()
+        await asyncio.gather(watcher, return_exceptions=True)
+    if not server.started:
+        raise ValueError("Dashboard could not start.")
+
+
+DEFAULT_LANES = ["nakhoda", "hpa", "fasthpa", "predictive"]
+ALIASES = {"phpa": "predictive"}
+
+
+def replay(port, open_browser):
+    """Serve the dashboard with the bundled recording. Needs the standard library only."""
+    import functools
+    import http.server
+    import threading
+    import webbrowser
+
+    class Quiet(http.server.SimpleHTTPRequestHandler):
+        def log_message(self, *args):
+            pass
+
+        def end_headers(self):
+            self.send_header("Cache-Control", "no-store")
+            super().end_headers()
+
+    handler = functools.partial(Quiet, directory=str(ROOT / "web"))
+    try:
+        server = http.server.ThreadingHTTPServer(("127.0.0.1", port), handler)
+    except OSError as exc:
+        raise ValueError(f"Port {port} is in use. Choose another one with --port.") from exc
+    url = f"http://127.0.0.1:{server.server_address[1]}/"
+    print(f"Replay of the recorded run at {url}\nPress Ctrl+C to stop.", flush=True)
+    if open_browser:
+        threading.Timer(0.3, webbrowser.open, [url]).start()
+    try:
+        server.serve_forever()
+    except KeyboardInterrupt:
+        pass
+    finally:
+        server.server_close()
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("command", choices=("replay", "up", "status", "down", "profile"))
+    parser.add_argument("--lanes", default="default",
+                        help="Comma-separated methods. By default nakhoda, hpa, fasthpa and phpa. A run measures as many at once as the machine fits.")
+    parser.add_argument("--check-capacity", action="store_true", help="Test all application replicas at cap on a fresh cluster.")
+    parser.add_argument("--replica-cap", type=int, choices=range(4, 31), default=24, metavar="4-30",
+                        help="Largest number of application pods per method.")
+    parser.add_argument("--startup-delay", type=int, choices=range(0, 121), default=20, metavar="0-120",
+                        help=argparse.SUPPRESS)
+    parser.add_argument("--port", type=int, default=17882, help="Port of the replay.")
+    parser.add_argument("--no-browser", action="store_true", help="Do not open the replay in a browser.")
+    args = parser.parse_args()
+    if args.command == "replay":
+        replay(args.port, not args.no_browser)
+        return
+    if sys.version_info < (3, 12):
+        raise ValueError("The live demo needs Python 3.12 or later. The replay runs on any Python 3.")
+    STATE.mkdir(mode=0o700, exist_ok=True)
+    environment = STATE / "venv"
+    python = environment / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
+    if Path(sys.prefix) != environment and not os.getenv("NAKHODA_DEMO_USE_CURRENT_PYTHON"):
+        if args.command != "up" and not python.exists():
+            print("No demo cluster from this checkout is running.")
+            return
+        if args.command == "up":
+            install_environment(python)
+        os.execv(python, [str(python), __file__, *sys.argv[1:]])
+
+    import cluster
+    from scheduler import LANES
+
+    if args.command == "down":
+        cluster.down()
+    elif args.command == "status":
+        cluster.status()
+    elif args.command == "profile":
+        import profile_capacity
+
+        profile_capacity.main()
+    else:
+        if not cluster.KUBECONFIG.exists():
+            print("Preparing the Nakhoda demo. The first run builds local container images.", flush=True)
+        lanes = {"default": DEFAULT_LANES, "all": list(LANES)}.get(args.lanes) or args.lanes.split(",")
+        lanes = [ALIASES.get(lane, lane) for lane in lanes]
+        if not lanes or len(lanes) != len(set(lanes)) or set(lanes) - LANES.keys():
+            parser.error(f"Select comma-separated methods from {', '.join(LANES)} or use all.")
+        existing = STATE / "selection.json"
+        if args.lanes == "default" and cluster.KUBECONFIG.is_file() and existing.exists():
+            lanes, args.replica_cap, args.startup_delay = json.loads(existing.read_text())
+        from photo_catalog import prepare
+
+        with ThreadPoolExecutor(max_workers=1) as pool:
+            photos = pool.submit(prepare)
+            engine = cluster.up(lanes, args.replica_cap, startup_delay_s=args.startup_delay,
+                                check_capacity=args.check_capacity)
+            photos = photos.result()
+
+        from server import application
+
+        asyncio.run(serve_dashboard(application(lanes, args.replica_cap, engine, photos), cluster.KUBECONFIG))
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except (ValueError, OSError, subprocess.SubprocessError) as exc:
+        print(exc, file=sys.stderr)
+        raise SystemExit(1) from exc
