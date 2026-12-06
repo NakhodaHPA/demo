@@ -4,8 +4,9 @@
 set -eu
 cd "$(dirname "$0")"
 
+# Python 3.12 or later with venv. Debian and Ubuntu ship venv separately.
 recent() {
-  "$1" -c 'import sys; raise SystemExit(sys.version_info < (3, 12))' 2>/dev/null
+  "$1" -c 'import sys, venv, ensurepip; raise SystemExit(sys.version_info < (3, 12))' 2>/dev/null
 }
 
 PYTHON=""

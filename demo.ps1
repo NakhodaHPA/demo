@@ -5,13 +5,15 @@ Set-Location $PSScriptRoot
 
 function Test-Recent($command) {
     try {
-        & $command[0] @($command | Select-Object -Skip 1) -c 'import sys; raise SystemExit(sys.version_info < (3, 12))' 2>$null
+        & $command[0] @($command | Select-Object -Skip 1) -c 'import sys, venv, ensurepip; raise SystemExit(sys.version_info < (3, 12))' 2>$null
         return $LASTEXITCODE -eq 0
     } catch { return $false }
 }
 
 $Python = $null
-foreach ($candidate in @(@('py', '-3'), @('python'), @('python3'))) {
+# Each candidate is a command line, split into the program and its arguments.
+foreach ($line in @('py -3', 'python', 'python3')) {
+    $candidate = @($line -split ' ')
     if ((Get-Command $candidate[0] -ErrorAction SilentlyContinue) -and (Test-Recent $candidate)) {
         $Python = $candidate
         break

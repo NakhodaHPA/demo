@@ -15,11 +15,20 @@ run one command in its folder.
 ./demo.sh
 ```
 
-On Windows, run `./demo.ps1` instead. The script checks for Docker, kubectl and Python 3.12
-or later, and offers to install what is missing. It then opens the demo page, which shows
-the runs of your machine next to ours. The first start builds the container images and
-downloads the photos of the service. We measure one autoscaler at a time, so the full
-results take about an hour and a half. `./demo.sh down` removes the cluster when you are done.
+On Windows, run `powershell -ExecutionPolicy Bypass -File demo.ps1` instead. The demo runs
+on your machine, not on a server of ours. The script checks for Docker, kubectl and Python
+3.12 or later, and offers to install what is missing. It then opens the demo page, which
+shows the runs of your machine next to ours. If your browser keeps the page from reaching
+your machine, the script also prints a local address. The first start builds the container
+images and downloads the photos of the service. We measure one autoscaler at a time, so the
+full results take about an hour and a half.
+
+## Stop and remove
+
+Ctrl+C in the terminal stops the demo and its cluster. Run `./demo.sh` again to continue,
+and your results are still there. `./demo.sh down` removes the cluster, and
+`./demo.sh uninstall` also removes the container images of the demo. Then delete the folder.
+If the demo installed Docker for you, `uninstall` tells you how to remove it.
 
 ## What we measure
 

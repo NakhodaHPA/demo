@@ -901,9 +901,8 @@ async function findServer() {
       return found;
     }
     if (found) blocked("This page is newer than your download. Download the demo again, or open");
-    else if (asked) blocked("The demo on your machine does not answer. Is it still running? You can also open");
   } catch (error) {
-    if (asked) blocked("This browser does not let the page reach the demo on your machine. Open");
+    if (asked) blocked("We cannot reach the demo on your machine. If it still runs, your browser keeps this page from reaching it. Open");
   }
   return null;
 }
@@ -917,7 +916,9 @@ async function newerDownload(found) {
   try {
     const site = await fetch("version.json", { cache: "no-store" }).then((response) => response.json());
     if (site.version && found.version && site.version !== found.version) {
-      $("#warning").innerHTML = 'A newer version of the demo is available. <a href="nakhoda-demo.zip" download>Download it again</a>.';
+      const note = document.createElement("span");
+      note.innerHTML = ' A newer version of the demo is available. <a href="nakhoda-demo.zip" download>Download it again</a>.';
+      $("#warning").append(note);
       $("#warning").hidden = false;
     }
   } catch (error) { /* no version file */ }
