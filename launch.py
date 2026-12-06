@@ -86,7 +86,8 @@ def replay(port, open_browser):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("command", choices=("replay", "up", "status", "down", "profile"))
+    parser.add_argument("command", nargs="?", default="up", choices=("replay", "up", "status", "down", "profile"),
+                        help="up (the default) starts the cluster and the dashboard, down removes the cluster.")
     parser.add_argument("--lanes", default="default",
                         help="Comma-separated methods. By default nakhoda, hpa, fasthpa and phpa. A run measures as many at once as the machine fits.")
     parser.add_argument("--check-capacity", action="store_true", help="Test all application replicas at cap on a fresh cluster.")

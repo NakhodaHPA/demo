@@ -8,7 +8,7 @@
   <a href="https://nakhodahpa.github.io/#teaser"><img src="https://img.shields.io/badge/Teaser-2%20min-32127A" alt="Teaser video"></a>
   <br>
   <a href="https://github.com/NakhodaHPA/autoscaler"><img src="https://img.shields.io/badge/Code-NakhodaHPA%2Fautoscaler-00A693" alt="Code"></a>
-  <img src="https://img.shields.io/badge/Demo-local%2C%20about%201.5%20hours-00A693" alt="Local demo, about 1.5 hours">
+  <a href="https://nakhodahpa.github.io/demo/"><img src="https://img.shields.io/badge/Demo-nakhodahpa.github.io%2Fdemo-00A693" alt="Demo page"></a>
   <img src="https://img.shields.io/badge/Artifact-coming%20soon-8C8C8C" alt="Artifact coming soon">
   <img src="https://img.shields.io/badge/License-MIT-4A4A4A" alt="MIT License">
 </p>
@@ -32,24 +32,22 @@ Cloud services add replicas when load rises. The default Kubernetes autoscaler, 
 > please use the reproducibility guide and a multi-node cluster.
 
 The demo runs a thumbnail service on a small Kubernetes cluster in Docker and measures it
-under Nakhoda, HPA, FastHPA and PredictiveHPA, one autoscaler after the other. A dashboard
-shows the thumbnails that users get back, the replicas, the violations and the cost.
+under Nakhoda, HPA, FastHPA and PredictiveHPA. Download it from the
+[demo page](https://nakhodahpa.github.io/demo/), unzip it, and run one command in its folder.
 
 ```sh
-./demo.sh replay    # our recorded run, needs Python 3 and a browser
-./demo.sh up        # your own run, needs Docker, kubectl and Python 3.12 or later
-./demo.sh down      # removes the demo cluster
+./demo.sh
 ```
 
-Measuring all four autoscalers takes about 1.5 hours. Plan for 12 CPUs and 8 GB of memory for
-Docker and 10 GB of free disk space. [docs/details.md](docs/details.md) describes the
-settings and how we measure.
+You need Docker, kubectl and Python 3.12 or later. [docs/details.md](docs/details.md)
+describes how the demo works.
 
 ## Links
 
 | | |
 |---|---|
 | Project page | https://nakhodahpa.github.io |
+| Demo page | https://nakhodahpa.github.io/demo/ |
 | Paper | coming to arXiv |
 | Teaser video (2 min) | https://nakhodahpa.github.io/#teaser |
 | Controller | https://github.com/NakhodaHPA/autoscaler |
