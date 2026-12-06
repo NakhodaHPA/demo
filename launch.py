@@ -27,8 +27,11 @@ def install_environment(python):
         installed.write_text(digest)
 
 
-async def serve_dashboard(app, kubeconfig):
+async def serve_dashboard(app, kubeconfig, open_browser=True):
     import uvicorn
+    import webbrowser
+
+    from prereqs import PAGE
 
     server = uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=17881, access_log=False))
 
@@ -37,13 +40,24 @@ async def serve_dashboard(app, kubeconfig):
             await asyncio.sleep(0.5)
         server.should_exit = True
 
+    async def open_page():
+        # The page on the project site shows this machine's runs, so it is always our
+        # latest page. The local copy is there for browsers that block the connection.
+        while not server.started:
+            await asyncio.sleep(0.2)
+        print(f"Dashboard: {PAGE}?local=1\nWithout internet, or if the browser blocks the connection: "
+              "http://127.0.0.1:17881", flush=True)
+        if open_browser:
+            webbrowser.open(f"{PAGE}?local=1")
+
     watcher = asyncio.create_task(watch_cluster())
-    print("Dashboard available at http://127.0.0.1:17881", flush=True)
+    opener = asyncio.create_task(open_page())
     try:
         await server.serve()
     finally:
         watcher.cancel()
-        await asyncio.gather(watcher, return_exceptions=True)
+        opener.cancel()
+        await asyncio.gather(watcher, opener, return_exceptions=True)
     if not server.started:
         raise ValueError("Dashboard could not start.")
 
@@ -96,7 +110,7 @@ def main():
     parser.add_argument("--startup-delay", type=int, choices=range(0, 121), default=20, metavar="0-120",
                         help=argparse.SUPPRESS)
     parser.add_argument("--port", type=int, default=17882, help="Port of the replay.")
-    parser.add_argument("--no-browser", action="store_true", help="Do not open the replay in a browser.")
+    parser.add_argument("--no-browser", action="store_true", help="Do not open the dashboard in a browser.")
     args = parser.parse_args()
     if args.command == "replay":
         replay(args.port, not args.no_browser)
@@ -116,6 +130,7 @@ def main():
 
     import cluster
     from scheduler import LANES
+    import prereqs
 
     if args.command == "down":
         cluster.down()
@@ -126,6 +141,8 @@ def main():
 
         profile_capacity.main()
     else:
+        prereqs.newer_version()
+        prereqs.ensure_docker()
         if not cluster.KUBECONFIG.exists():
             print("Preparing the Nakhoda demo. The first run builds local container images.", flush=True)
         lanes = {"default": DEFAULT_LANES, "all": list(LANES)}.get(args.lanes) or args.lanes.split(",")
@@ -145,7 +162,8 @@ def main():
 
         from server import application
 
-        asyncio.run(serve_dashboard(application(lanes, args.replica_cap, engine, photos), cluster.KUBECONFIG))
+        asyncio.run(serve_dashboard(application(lanes, args.replica_cap, engine, photos), cluster.KUBECONFIG,
+                                    not args.no_browser))
 
 
 if __name__ == "__main__":

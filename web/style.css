@@ -234,3 +234,4 @@ a.next-card:hover { border-color: var(--accent); }
 .get .btn { align-self: start; text-decoration: none; }
 .get p { margin: 0; text-align: left !important; hyphens: none !important; }
 .cmd { margin: 0; padding: 8px 12px; border-radius: 8px; background: var(--bg-deep); font: 500 .95rem var(--mono); }
+.warning-text { color: var(--violation); }

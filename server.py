@@ -118,6 +118,13 @@ async def controller_log(lane):
     return stdout.decode(errors="replace").splitlines()
 
 
+# The page on the project site talks to this server. It checks API_VERSION and offers a
+# new download when it no longer matches.
+HOSTED_ORIGINS = {"https://nakhodahpa.github.io"}
+API_VERSION = 1
+VERSION = (ROOT / "VERSION").read_text().strip() if (ROOT / "VERSION").exists() else None
+
+
 def application(lanes, cap, engine, photos):
     web = ROOT / "web"
     recordings = STATE / "recordings"
@@ -136,14 +143,27 @@ def application(lanes, cap, engine, photos):
     per_batch = batch_size(engine, lanes, cap, peak)
 
     @app.middleware("http")
-    async def local_mutations(request: Request, call_next):
-        if request.method == "POST":
-            from fastapi.responses import JSONResponse
+    async def origins(request: Request, call_next):
+        # The dashboard on the project site may read and control this server from the
+        # visitor's browser. Other sites may not start or stop runs.
+        from fastapi.responses import JSONResponse, Response
 
-            origin = request.headers.get("origin")
-            if origin and origin != f"http://{request.headers.get('host')}":
-                return JSONResponse({"detail": "Open the localhost demo to control the workload."}, status_code=403)
-        return await call_next(request)
+        origin = request.headers.get("origin")
+        hosted = origin in HOSTED_ORIGINS
+        if request.method == "OPTIONS" and hosted:
+            response = Response(status_code=204, headers={
+                "Access-Control-Allow-Methods": "GET, POST", "Access-Control-Allow-Headers": "Content-Type",
+                "Access-Control-Max-Age": "600"})
+            if request.headers.get("access-control-request-private-network"):
+                response.headers["Access-Control-Allow-Private-Network"] = "true"
+        elif request.method == "POST" and origin and not hosted and origin != f"http://{request.headers.get('host')}":
+            return JSONResponse({"detail": "Open the localhost demo to control the workload."}, status_code=403)
+        else:
+            response = await call_next(request)
+        if hosted:
+            response.headers["Access-Control-Allow-Origin"] = origin
+            response.headers["Vary"] = "Origin"
+        return response
 
     @app.get("/api/config")
     async def config():
@@ -152,7 +172,8 @@ def application(lanes, cap, engine, photos):
                 "startup_delay_s": engine.get("startup_delay_s"), "peak_rps": peak, "scale": SCALE,
                 "lanes": {lane: LANES[lane] for lane in lanes}, "available_methods": LANES,
                 "seconds": SECONDS, "initial_replicas": initial, "trace": TRACE_LABEL,
-                "warning": engine.get("warning"), "batch_size": per_batch}
+                "warning": engine.get("warning"), "batch_size": per_batch,
+                "api": API_VERSION, "version": VERSION}
 
     @app.get("/api/library")
     async def results():

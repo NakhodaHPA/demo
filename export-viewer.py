@@ -2,6 +2,7 @@
 
 import argparse
 import io
+import json
 import re
 import shutil
 import subprocess
@@ -40,11 +41,15 @@ def main():
         links = output / "links.js"
         links.write_text(links.read_text().replace('const SITE = "https://nakhodahpa.github.io/";', 'const SITE = "../";'))
     if args.bundle:
-        bundle(output / "nakhoda-demo.zip")
+        version = subprocess.run(["git", "-C", str(ROOT), "rev-parse", "--short", "HEAD"], check=True,
+                                 capture_output=True, text=True).stdout.strip()
+        bundle(output / "nakhoda-demo.zip", version)
+        # The launcher and the page compare this with the VERSION file of a download.
+        (output / "version.json").write_text(json.dumps({"version": version}) + "\n")
     print(f"Wrote {output}")
 
 
-def bundle(path):
+def bundle(path, version):
     """Zip the committed files of the four repositories side by side, without their history,
     with a launcher at the top and the copyright holders anonymized."""
     with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as archive:
@@ -63,6 +68,9 @@ def bundle(path):
                     info.external_attr = (member.mode & 0o777 | 0o100000) << 16
                     info.compress_type = zipfile.ZIP_DEFLATED
                     archive.writestr(info, content)
+        info = zipfile.ZipInfo("nakhoda-demo/demo/VERSION", date_time=(2026, 1, 1, 0, 0, 0))
+        info.external_attr = 0o100644 << 16
+        archive.writestr(info, version + "\n")
         for name, text in LAUNCHERS.items():
             info = zipfile.ZipInfo(f"nakhoda-demo/{name}", date_time=(2026, 1, 1, 0, 0, 0))
             info.external_attr = 0o100755 << 16

@@ -39,8 +39,8 @@ under Nakhoda, HPA, FastHPA and PredictiveHPA. Download it from the
 ./demo.sh
 ```
 
-You need Docker, kubectl and Python 3.12 or later. [docs/details.md](docs/details.md)
-describes how the demo works.
+The script checks for Docker, kubectl and Python 3.12 or later, and offers to install what
+is missing. [docs/details.md](docs/details.md) describes how the demo works.
 
 ## Links
 
