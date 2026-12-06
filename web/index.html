@@ -25,6 +25,16 @@
       </g>
     </symbol>
   </svg>
+<dialog class="id-confirm" id="id-confirm" aria-labelledby="id-confirm-title">
+  <form method="dialog">
+    <p class="id-confirm-title" id="id-confirm-title">Show the names of the authors?</p>
+    <p>If you review this paper, please keep the anonymized version. The deanonymized version shows our names, affiliations and links.</p>
+    <div class="id-confirm-actions">
+      <button class="btn primary" value="keep" autofocus>Keep anonymized</button>
+      <button class="btn" value="show">Show the names</button>
+    </div>
+  </form>
+</dialog>
   <header class="topbar">
     <div class="wrap bar">
       <a class="brand" id="home" href="https://nakhodahpa.github.io/" aria-label="Nakhoda project page">
@@ -69,6 +79,7 @@
         <a class="btn primary" id="download" href="nakhoda-demo.zip" download>Download the demo</a>
         <p class="small">It runs on your machine, not on a server of ours. Unzip it and run one command in its folder. It installs what is missing, after asking you.</p>
         <pre class="cmd"><code>./demo.sh</code></pre>
+        <p class="small">On Windows, run <code>demo.cmd</code>.</p>
         <p class="small">Your results then play next to ours.</p>
       </aside>
       <aside class="live" id="live" hidden>

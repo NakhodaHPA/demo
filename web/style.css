@@ -235,3 +235,10 @@ a.next-card:hover { border-color: var(--accent); }
 .get p { margin: 0; text-align: left !important; hyphens: none !important; }
 .cmd { margin: 0; padding: 8px 12px; border-radius: 8px; background: var(--bg-deep); font: 500 .95rem var(--mono); }
 .warning-text { color: var(--violation); }
+
+/* Confirmation before the deanonymized version */
+.id-confirm { width: min(460px, calc(100% - 32px)); padding: 20px 22px; border: 1px solid var(--line); border-radius: 14px; background: var(--raised, var(--surface)); color: var(--text); }
+.id-confirm::backdrop { background: rgba(0, 0, 0, .35); }
+.id-confirm p { margin: 0 0 .9em; color: var(--muted); font-size: .95rem; text-align: left; hyphens: none; }
+.id-confirm .id-confirm-title { font: 700 1.15rem/1.25 var(--sans); color: var(--text); margin-bottom: .5em; }
+.id-confirm-actions { display: flex; gap: 10px; flex-wrap: wrap; }

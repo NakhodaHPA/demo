@@ -25,21 +25,27 @@ $env:UV_PYTHON_INSTALL_DIR = Join-Path $PSScriptRoot '.demo\python'
 $env:UV_CACHE_DIR = Join-Path $PSScriptRoot '.demo\uv-cache'
 $env:UV_PYTHON_PREFERENCE = 'only-managed'
 if (-not $Python -and (Test-Path $Uv)) {
-    $found = & $Uv python find '>=3.12' 2>$null
-    if ($LASTEXITCODE -eq 0 -and $found) { $Python = @($found) }
+    try {
+        $found = & $Uv python find '>=3.12' 2>$null
+        if ($LASTEXITCODE -eq 0 -and $found) { $Python = @($found) }
+    } catch { $Python = $null }
 }
 
 if (-not $Python) {
     $answer = Read-Host 'The demo needs Python 3.12 or later. Install it into this folder with uv? [Y/n]'
     if ($answer -and $answer -notmatch '^(y|yes)$') {
-        Write-Host 'Install Python 3.12 or later and run ./demo.ps1 again.'
+        Write-Host 'Install Python 3.12 or later and run demo.cmd again.'
         exit 1
     }
     New-Item -ItemType Directory -Force -Path (Join-Path $PSScriptRoot '.demo') | Out-Null
     $env:UV_UNMANAGED_INSTALL = Join-Path $PSScriptRoot '.demo\uv'
-    Invoke-RestMethod https://astral.sh/uv/install.ps1 | Invoke-Expression
-    Remove-Item Env:UV_UNMANAGED_INSTALL
-    & $Uv python install --no-bin 3.12
+    try { Invoke-RestMethod https://astral.sh/uv/install.ps1 | Invoke-Expression } catch { }
+    Remove-Item Env:UV_UNMANAGED_INSTALL -ErrorAction SilentlyContinue
+    if (-not (Test-Path $Uv)) {
+        Write-Host 'We could not install uv. Check the internet connection, or install Python 3.12 or later and run demo.cmd again.'
+        exit 1
+    }
+    & $Uv python install --no-bin --no-registry 3.12
     $Python = @(& $Uv python find '>=3.12')
 }
 

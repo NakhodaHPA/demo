@@ -127,6 +127,9 @@ def main():
             return
         if args.command == "up":
             install_environment(python)
+        if os.name == "nt":
+            # Windows has no exec. The child keeps the console, and we pass on its exit code.
+            raise SystemExit(subprocess.run([str(python), __file__, *sys.argv[1:]]).returncode)
         os.execv(python, [str(python), __file__, *sys.argv[1:]])
 
     import cluster
@@ -149,40 +152,47 @@ def main():
             return
         prereqs.newer_version()
         prereqs.ensure_docker()
-        if not cluster.KUBECONFIG.exists():
-            print("Preparing the Nakhoda demo. The first run builds local container images.", flush=True)
-        lanes = {"default": DEFAULT_LANES, "all": list(LANES)}.get(args.lanes) or args.lanes.split(",")
-        lanes = [ALIASES.get(lane, lane) for lane in lanes]
-        if not lanes or len(lanes) != len(set(lanes)) or set(lanes) - LANES.keys():
-            parser.error(f"Select comma-separated methods from {', '.join(LANES)} or use all.")
-        existing = STATE / "selection.json"
-        if args.lanes == "default" and cluster.KUBECONFIG.is_file() and existing.exists():
-            lanes, args.replica_cap, args.startup_delay = json.loads(existing.read_text())
-        from photo_catalog import prepare
-
-        with ThreadPoolExecutor(max_workers=1) as pool:
-            photos = pool.submit(prepare)
-            engine = cluster.up(lanes, args.replica_cap, startup_delay_s=args.startup_delay,
-                                check_capacity=args.check_capacity)
-            photos = photos.result()
-
-        from server import application
-
         try:
-            asyncio.run(serve_dashboard(application(lanes, args.replica_cap, engine, photos), cluster.KUBECONFIG,
-                                        not args.no_browser))
+            start(args, cluster, LANES, parser)
         except KeyboardInterrupt:
             pass
         finally:
-            # Ctrl+C ends the demo. The stopped cluster frees the memory of Docker and keeps
-            # its state, and ./demo.sh starts it again.
-            if cluster.KUBECONFIG.is_file():
+            # Ctrl+C ends the demo, also during startup. The stopped cluster frees the memory
+            # of Docker and keeps its state, and ./demo.sh starts it again.
+            if cluster.cluster_owner().is_file():
                 cluster.stop()
+
+
+def start(args, cluster, LANES, parser):
+    """Prepare the cluster and serve the dashboard until Ctrl+C."""
+    if not cluster.KUBECONFIG.exists():
+        print("Preparing the Nakhoda demo. The first run builds local container images.", flush=True)
+    lanes = {"default": DEFAULT_LANES, "all": list(LANES)}.get(args.lanes) or args.lanes.split(",")
+    lanes = [ALIASES.get(lane, lane) for lane in lanes]
+    if not lanes or len(lanes) != len(set(lanes)) or set(lanes) - LANES.keys():
+        parser.error(f"Select comma-separated methods from {', '.join(LANES)} or use all.")
+    existing = STATE / "selection.json"
+    if args.lanes == "default" and cluster.KUBECONFIG.is_file() and existing.exists():
+        lanes, args.replica_cap, args.startup_delay = json.loads(existing.read_text())
+    from photo_catalog import prepare
+
+    with ThreadPoolExecutor(max_workers=1) as pool:
+        photos = pool.submit(prepare)
+        engine = cluster.up(lanes, args.replica_cap, startup_delay_s=args.startup_delay,
+                            check_capacity=args.check_capacity)
+        photos = photos.result()
+
+    from server import application
+
+    asyncio.run(serve_dashboard(application(lanes, args.replica_cap, engine, photos), cluster.KUBECONFIG,
+                                not args.no_browser))
 
 
 if __name__ == "__main__":
     try:
         main()
+    except KeyboardInterrupt:
+        raise SystemExit(130) from None
     except (ValueError, OSError, subprocess.SubprocessError) as exc:
         print(exc, file=sys.stderr)
         raise SystemExit(1) from exc

@@ -13,6 +13,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent
 REPOS = ("demo", "autoscaler", "baselines", "experiments")
 LAUNCHERS = {
+    # Windows marks downloaded scripts, so the default policy would block demo.ps1.
+    "demo.cmd": '@powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0demo\\demo.ps1" %*\r\n',
     "demo.sh": '#!/bin/sh\nexec "$(dirname "$0")/demo/demo.sh" "$@"\n',
     "demo.ps1": '& (Join-Path $PSScriptRoot "demo/demo.ps1") @args\nexit $LASTEXITCODE\n',
 }
@@ -61,7 +63,8 @@ def bundle(path, version):
                     if not member.isfile():
                         continue
                     content = tar.extractfile(member).read()
-                    content = re.sub(rb"(?m)^[ \t]*# Author:.*\n", b"", content)
+                    if b"\0" not in content:  # text files only
+                        content = re.sub(rb"(?m)^[ \t]*# Author:.*\n", b"", content)
                     if Path(member.name).name == "LICENSE":
                         content = re.sub(rb"(?m)^(Copyright \(c\) [0-9-]+) .+$", rb"\1 The Nakhoda authors", content)
                     info = zipfile.ZipInfo(f"nakhoda-demo/{repo}/{member.name}", date_time=(2026, 1, 1, 0, 0, 0))

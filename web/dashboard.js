@@ -881,7 +881,9 @@ const API_VERSION = 1;
 let API = "";
 
 async function fetchConfig(base) {
-  const response = await fetch(`${base}api/config`, { signal: AbortSignal.timeout(4000) });
+  // The browser may hold the request to this machine until the visitor answers its
+  // question about the local network, so we wait long enough for that.
+  const response = await fetch(`${base}api/config`, { signal: AbortSignal.timeout(base ? 90000 : 4000) });
   return response.ok ? response.json() : null;
 }
 
@@ -1106,12 +1108,20 @@ function applyIdentity() {
 function bindIdentity() {
   speckle();
   applyIdentity();
-  $("#identity").addEventListener("click", () => {
-    const root = document.documentElement;
-    root.dataset.identity = root.dataset.identity === "shown" ? "covered" : "shown";
-    try { localStorage.setItem("nakhoda-identity", root.dataset.identity); } catch (e) { /* private window */ }
+  const root = document.documentElement, reveal = $("#id-confirm");
+  const set = (value) => {
+    root.dataset.identity = value;
+    try { localStorage.setItem("nakhoda-identity", value); } catch (e) { /* private window */ }
     applyIdentity();
+  };
+  // Reviewers should stay anonymized, so the eye button asks before it shows the names.
+  $("#identity").addEventListener("click", () => {
+    if (root.dataset.identity === "shown") return set("covered");
+    if (!reveal.showModal) return set("shown");
+    reveal.returnValue = "keep";
+    reveal.showModal();
   });
+  reveal.addEventListener("close", () => { if (reveal.returnValue === "show") set("shown"); });
 }
 
 // ---------- start ----------

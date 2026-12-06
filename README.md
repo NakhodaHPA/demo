@@ -36,7 +36,7 @@ under Nakhoda, HPA, FastHPA and PredictiveHPA. Download it from the
 [demo page](https://nakhodahpa.github.io/demo/), unzip it, and run one command in its folder.
 
 ```sh
-./demo.sh
+./demo.sh        # demo.cmd on Windows
 ```
 
 The demo runs on your machine, not on a server of ours. The script checks for Docker,
