@@ -1,0 +1,89 @@
+/* Nakhoda design tokens. Shared by the landing page, the demo dashboard and the teaser.
+   Colors come from the Persian palette of the paper's figures, and each controller
+   keeps the color it has in the paper. The fonts are CMU Sans Serif, Vazirmatn for Persian, and IBM Plex Mono (SIL OFL), served from the site itself. */
+
+@font-face { font-family: "CMU Sans Serif"; font-weight: 400; font-display: swap; src: url("fonts/cmunss.otf") format("opentype"); }
+@font-face { font-family: "CMU Sans Serif"; font-weight: 700; font-display: swap; src: url("fonts/cmunsx.otf") format("opentype"); }
+@font-face { font-family: "Vazirmatn"; font-weight: 400; font-display: swap; src: url("fonts/Vazirmatn-Regular.woff2") format("woff2"); unicode-range: U+0600-06FF, U+0750-077F, U+08A0-08FF, U+FB50-FDFF, U+FE70-FEFF, U+200C-200D; }
+@font-face { font-family: "IBM Plex Mono"; font-weight: 400; font-display: swap; src: url("fonts/ibm-plex-mono-400-normal.woff2") format("woff2"); }
+@font-face { font-family: "IBM Plex Mono"; font-weight: 500; font-display: swap; src: url("fonts/ibm-plex-mono-500-normal.woff2") format("woff2"); }
+@font-face { font-family: "IBM Plex Mono"; font-weight: 600; font-display: swap; src: url("fonts/ibm-plex-mono-600-normal.woff2") format("woff2"); }
+
+:root {
+  --sans: "CMU Sans Serif", "Vazirmatn", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --serif: var(--sans);   /* headings use the text face, as on the MitraFSnap page */
+  --mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
+
+  /* Light theme, the color of a sea chart. */
+  --bg: #F6F2E8;
+  --bg-deep: #EDE7D8;
+  --surface: #FFFDF7;
+  --raised: #FFFFFF;
+  --line: #DCD4C0;
+  --line-soft: #E9E2D1;
+  --text: #17142B;
+  --muted: #4A4762;
+  --faint: #66637A;
+  --accent: #32127A;
+  --accent-ink: #FFFFFF;
+  --sea: #BCD4E6;
+  --sea-deep: #91A3B0;
+  --violation: #E25822;
+  --good: #317873;
+
+  /* One color per controller, as in the paper. */
+  --m-nakhoda: #32127A;
+  --m-hpa: #00A693;
+  --m-fasthpa: #870074;
+  --m-autopilot: #0067A5;
+  --m-phpa: #D99058;
+  --m-keda-rps: #CC3333;
+  --m-keda-lat: #CE4676;
+
+  /* The five phases of Algorithm 1. */
+  --p-observe: #00A693;
+  --p-forecast: #0067A5;
+  --p-lookout: #D99058;
+  --p-anchor: #870074;
+  --p-fuse: #32127A;
+
+  --radius: 10px;
+  --shadow: none;
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  /* Dark theme, the sea at night. Method colors are lighter tints of the same hues. */
+  --bg: #0A0C1C;
+  --bg-deep: #070814;
+  --surface: #11142A;
+  --raised: #181C38;
+  --line: #2A2C36;
+  --line-soft: #1C1E27;
+  --text: #ECEAF6;
+  --muted: #B9BAD6;
+  --faint: #9497BC;
+  --accent: #A996FF;
+  --accent-ink: #0A0C1C;
+  --sea: #24356C;
+  --sea-deep: #4D66B4;
+  --violation: #FF7A45;
+  --good: #3FC9B6;
+
+  --m-nakhoda: #A996FF;
+  --m-hpa: #19C4B0;
+  --m-fasthpa: #DA62C8;
+  --m-autopilot: #56AEE6;
+  --m-phpa: #E5A873;
+  --m-keda-rps: #F07070;
+  --m-keda-lat: #EC86A9;
+
+  --p-observe: #19C4B0;
+  --p-forecast: #56AEE6;
+  --p-lookout: #E5A873;
+  --p-anchor: #DA62C8;
+  --p-fuse: #A996FF;
+
+  --shadow: none;
+  color-scheme: dark;
+}
