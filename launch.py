@@ -5,6 +5,7 @@ import asyncio
 import json
 from concurrent.futures import ThreadPoolExecutor
 import os
+import signal
 import subprocess
 import sys
 from pathlib import Path
@@ -135,6 +136,14 @@ def main():
     import cluster
     from scheduler import LANES
     import prereqs
+
+    # A closed terminal or a kill ends the demo like Ctrl+C, so the cluster stops as well.
+    def interrupt(*_):
+        raise KeyboardInterrupt
+    signal.signal(signal.SIGINT, signal.default_int_handler)  # also when a parent ignored Ctrl+C
+    for name in ("SIGTERM", "SIGHUP"):
+        if hasattr(signal, name):
+            signal.signal(getattr(signal, name), interrupt)
 
     if args.command == "down":
         cluster.down()
