@@ -56,6 +56,7 @@ def bundle(path):
                     if not member.isfile():
                         continue
                     content = tar.extractfile(member).read()
+                    content = re.sub(rb"(?m)^[ \t]*# Author:.*\n", b"", content)
                     if Path(member.name).name == "LICENSE":
                         content = re.sub(rb"(?m)^(Copyright \(c\) [0-9-]+) .+$", rb"\1 The Nakhoda authors", content)
                     info = zipfile.ZipInfo(f"nakhoda-demo/{repo}/{member.name}", date_time=(2026, 1, 1, 0, 0, 0))
