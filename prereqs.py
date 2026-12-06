@@ -43,10 +43,17 @@ def wait_for_docker(seconds=240):
     print("Waiting for Docker to start.", flush=True)
     deadline = time.monotonic() + seconds
     while time.monotonic() < deadline:
-        if docker_state() == "ready":
+        state = docker_state()
+        if state == "ready":
             return True
+        if state == "denied":
+            raise ValueError(DENIED)
         time.sleep(3)
     return False
+
+
+DENIED = ("Your user may not use Docker yet. Run 'sudo usermod -aG docker $USER', log out and in, "
+          "and run ./demo.sh again.")
 
 
 def memory_gib():
@@ -58,7 +65,11 @@ def memory_gib():
         return 16
 
 
-def start_colima():
+def start_colima(fresh=False):
+    """A Colima that the user already had keeps its own settings."""
+    if not fresh:
+        subprocess.run(["colima", "start"], check=True)
+        return
     cpus = min(os.cpu_count() or 4, 12)
     memory = max(4, min(8, int(memory_gib() / 2)))
     subprocess.run(["colima", "start", "--cpu", str(cpus), "--memory", str(memory), "--disk", "40"], check=True)
@@ -66,7 +77,7 @@ def start_colima():
 
 def macos(state):
     desktop = Path("/Applications/Docker.app")
-    if state == "stopped" and desktop.exists():
+    if desktop.exists() and not shutil.which("colima"):
         print("Starting Docker Desktop.", flush=True)
         subprocess.run(["open", "-a", "Docker"], check=False)
         return
@@ -78,15 +89,14 @@ def macos(state):
                                     "command line with Homebrew?"):
         subprocess.run(["brew", "install", "colima", "docker"], check=True)
         remember("brew", "colima", "docker")
-        start_colima()
+        start_colima(fresh=True)
         return
     raise ValueError(f"Install Docker Desktop from {DOCKER_DESKTOP}, start it, and run ./demo.sh again.")
 
 
 def linux(state):
     if state == "denied":
-        raise ValueError("Your user may not use Docker yet. Run 'sudo usermod -aG docker $USER', "
-                         "log out and in, and run ./demo.sh again.")
+        raise ValueError(DENIED)
     if state == "stopped" and ask("Docker is installed but not running. Start it with "
                                   "'sudo systemctl start docker'?"):
         subprocess.run(["sudo", "systemctl", "start", "docker"], check=True)
@@ -113,8 +123,8 @@ def windows(state):
         subprocess.run(["winget", "install", "-e", "--id", "Docker.DockerDesktop",
                         "--accept-package-agreements", "--accept-source-agreements"], check=True)
         remember("winget", "Docker.DockerDesktop")
-        raise ValueError("Docker Desktop is installed. Start it once, then run ./demo.ps1 again.")
-    raise ValueError(f"Install Docker Desktop from {DOCKER_DESKTOP}, start it, and run ./demo.ps1 again.")
+        raise ValueError("Docker Desktop is installed. Start it once, then run demo.cmd again.")
+    raise ValueError(f"Install Docker Desktop from {DOCKER_DESKTOP}, start it, and run demo.cmd again.")
 
 
 def ensure_docker():

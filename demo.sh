@@ -31,7 +31,15 @@ if [ -z "$PYTHON" ]; then
     *) echo "Install Python 3.12 or later and run ./demo.sh again."; exit 1 ;;
   esac
   mkdir -p .demo
-  curl -LsSf https://astral.sh/uv/install.sh | env UV_UNMANAGED_INSTALL="$PWD/.demo/uv" sh
+  if command -v curl >/dev/null 2>&1; then
+    curl -LsSf https://astral.sh/uv/install.sh | env UV_UNMANAGED_INSTALL="$PWD/.demo/uv" sh || true
+  elif command -v wget >/dev/null 2>&1; then
+    wget -qO- https://astral.sh/uv/install.sh | env UV_UNMANAGED_INSTALL="$PWD/.demo/uv" sh || true
+  fi
+  if [ ! -x "$UV" ]; then
+    echo "We could not install uv. Check the internet connection, or install Python 3.12 or later and run ./demo.sh again."
+    exit 1
+  fi
   "$UV" python install --no-bin 3.12
   PYTHON=$(UV_PYTHON_PREFERENCE=only-managed "$UV" python find '>=3.12')
 fi

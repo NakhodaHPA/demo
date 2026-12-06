@@ -445,10 +445,16 @@ def build_images(lanes):
 
 
 def release_asset(url, digest):
+    """A pinned download, kept in .demo so that later starts work offline."""
+    cached = STATE / "assets" / digest
+    if cached.is_file() and hashlib.sha256(cached.read_bytes()).hexdigest() == digest:
+        return cached.read_bytes()
     with urllib.request.urlopen(url, timeout=30) as response:
         content = response.read(20 * 1024 * 1024)
     if hashlib.sha256(content).hexdigest() != digest:
         raise ValueError("Operator release checksum does not match.")
+    cached.parent.mkdir(parents=True, exist_ok=True)
+    cached.write_bytes(content)
     return content
 
 
@@ -601,15 +607,17 @@ def ensure_running(binary):
         if info and info.get("serversRunning", 0) < info.get("serversCount", 1):
             print("Starting the demo cluster again.", flush=True)
             k3d_run(binary, "cluster", "start", CLUSTER, "--wait", "--timeout", "180s")
-        config = k3d_run(binary, "kubeconfig", "get", CLUSTER, capture=True)
-        with tempfile.NamedTemporaryFile("w", dir=STATE, suffix=".yaml") as handle:
-            handle.write(config)
-            handle.flush()
+        probe = STATE / "probe-kubeconfig.yaml"
+        probe.write_text(k3d_run(binary, "kubeconfig", "get", CLUSTER, capture=True))
+        probe.chmod(0o600)
+        try:
             for _ in range(30):
-                if subprocess.run([kubectl_binary(), "--kubeconfig", handle.name, "get", "--raw", "/readyz"],
+                if subprocess.run([kubectl_binary(), "--kubeconfig", str(probe), "get", "--raw", "/readyz"],
                                   capture_output=True, timeout=20).returncode == 0:
                     return True
                 time.sleep(3)
+        finally:
+            probe.unlink(missing_ok=True)
     except (subprocess.SubprocessError, OSError):
         pass
     return False
@@ -623,7 +631,7 @@ def stop():
         k3d_run(binary, "cluster", "stop", CLUSTER)
 
 
-DEMO_IMAGES = [*IMAGES.values(), PHPA_IMAGE, K3S_IMAGE.split("@")[0],
+DEMO_IMAGES = [*IMAGES.values(), PHPA_IMAGE, K3S_IMAGE.split("@")[0], K3S_IMAGE,
                f"ghcr.io/k3d-io/k3d-proxy:{K3D_VERSION.lstrip('v')}", f"ghcr.io/k3d-io/k3d-tools:{K3D_VERSION.lstrip('v')}"]
 
 

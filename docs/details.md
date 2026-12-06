@@ -15,7 +15,7 @@ run one command in its folder.
 ./demo.sh
 ```
 
-On Windows, run `powershell -ExecutionPolicy Bypass -File demo.ps1` instead. The demo runs
+On Windows, run `demo.cmd` instead. The demo runs
 on your machine, not on a server of ours. The script checks for Docker, kubectl and Python
 3.12 or later, and offers to install what is missing. It then opens the demo page, which
 shows the runs of your machine next to ours. If your browser keeps the page from reaching
