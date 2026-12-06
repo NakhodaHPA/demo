@@ -87,8 +87,50 @@ def k3d_run(binary, *args, **options):
     return run(binary, *args, env=environment, **options)
 
 
+KUBECTL_VERSION = "v1.35.5"
+KUBECTL_CHECKSUMS = {
+    "darwin/arm64": "4d79aa4ca3015d6c70ac593d8c387efe09f4000b5ff1098f42610e6030a8ccb3",
+    "darwin/amd64": "d6af0a35e78865ab3352a3f76e7346041f6657d08641db1c1e93830210fce334",
+    "linux/amd64": "90f75ea6ecc9ea5633262e1c0b83a40560003b30fc94a04cb099404fcef0c224",
+    "linux/arm64": "ac69e06fd6860d69786692f5af1c3a1208ed54f8366a4d97ab15c172e99765ee",
+    "windows/amd64": "5d8b15772199f652286ca8a17ba683cb453dcbbba40dc948f71fec81d9e9ca30",
+}
+_kubectl = []
+
+
+def kubectl_binary():
+    """kubectl from the PATH, or a pinned release that we download into the demo folder."""
+    if _kubectl:
+        return _kubectl[0]
+    found = shutil.which("kubectl")
+    if not found:
+        system = platform.system().lower()
+        architecture = {"aarch64": "arm64", "arm64": "arm64", "amd64": "amd64", "x86_64": "amd64"}.get(
+            platform.machine().lower())
+        target = f"{system}/{architecture}"
+        if target not in KUBECTL_CHECKSUMS:
+            raise ValueError(f"Install kubectl first. We have no kubectl download for {target}.")
+        name = "kubectl.exe" if system == "windows" else "kubectl"
+        binary = STATE / f"kubectl-{KUBECTL_VERSION}" / name
+        if not binary.exists():
+            print(f"Downloading kubectl {KUBECTL_VERSION} into the demo folder.", flush=True)
+            with urllib.request.urlopen(f"https://dl.k8s.io/release/{KUBECTL_VERSION}/bin/{target}/{name}",
+                                        timeout=120) as response:
+                content = response.read(200 * 1024 * 1024)
+            if hashlib.sha256(content).hexdigest() != KUBECTL_CHECKSUMS[target]:
+                raise ValueError("kubectl release checksum does not match.")
+            binary.parent.mkdir(parents=True, exist_ok=True)
+            temporary = binary.with_suffix(".part")
+            temporary.write_bytes(content)
+            temporary.chmod(0o700)
+            temporary.replace(binary)
+        found = str(binary)
+    _kubectl.append(found)
+    return found
+
+
 def kubectl(*args):
-    return ("kubectl", "--kubeconfig", str(KUBECONFIG), *args)
+    return (kubectl_binary(), "--kubeconfig", str(KUBECONFIG), *args)
 
 
 def exists(binary):
@@ -475,8 +517,9 @@ def verify_capacity(lanes, cap):
 
 
 def up(lanes, cap, *, startup_delay_s=DEFAULT_STARTUP_DELAY_S, rebuild=True, check_capacity=False):
-    if not shutil.which("kubectl") or not shutil.which("docker"):
-        raise ValueError("Install Docker and kubectl before starting the demo.")
+    if not shutil.which("docker"):
+        raise ValueError("Install Docker before starting the demo.")
+    kubectl_binary()
     engine = allocation()
     needs = estimate(lanes, cap)
     print(json.dumps({"engine": engine, "preflight_estimate": needs}, indent=2), flush=True)

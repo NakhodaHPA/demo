@@ -874,8 +874,57 @@ function bindControls() {
 
 // ---------- live mode ----------
 
+// The page on the project site can show the runs of the visitor's own machine. The
+// browser connects to the local server directly, so the data stays on the machine.
+const LOCAL_SERVER = "http://127.0.0.1:17881/";
+const API_VERSION = 1;
+let API = "";
+
+async function fetchConfig(base) {
+  const response = await fetch(`${base}api/config`, { signal: AbortSignal.timeout(4000) });
+  return response.ok ? response.json() : null;
+}
+
+async function findServer() {
+  try { const found = await fetchConfig(""); if (found) return found; } catch (error) { /* static page */ }
+  // Only after the launcher opened this page, or after an earlier connection. Other
+  // visitors do not get the browser's question about the local network.
+  const asked = new URLSearchParams(location.search).has("local");
+  let remembered = false;
+  try { remembered = localStorage.getItem("nakhoda-local") === "1"; } catch (error) { /* private window */ }
+  if (location.protocol !== "https:" || !(asked || remembered)) return null;
+  try {
+    const found = await fetchConfig(LOCAL_SERVER);
+    if (found && found.api === API_VERSION) {
+      API = LOCAL_SERVER;
+      try { localStorage.setItem("nakhoda-local", "1"); } catch (error) { /* private window */ }
+      return found;
+    }
+    if (found) blocked("This page is newer than your download. Download the demo again, or open");
+    else if (asked) blocked("The demo on your machine does not answer. Is it still running? You can also open");
+  } catch (error) {
+    if (asked) blocked("This browser does not let the page reach the demo on your machine. Open");
+  }
+  return null;
+}
+
+function blocked(text) {
+  $("#get-note").innerHTML = `${text} <a href="http://127.0.0.1:17881/">127.0.0.1:17881</a>.`;
+  $("#get-note").hidden = false;
+}
+
+async function newerDownload(found) {
+  try {
+    const site = await fetch("version.json", { cache: "no-store" }).then((response) => response.json());
+    if (site.version && found.version && site.version !== found.version) {
+      $("#warning").innerHTML = 'A newer version of the demo is available. <a href="nakhoda-demo.zip" download>Download it again</a>.';
+      $("#warning").hidden = false;
+    }
+  } catch (error) { /* no version file */ }
+}
+
 async function api(path, body) {
-  const response = await fetch(path, body === undefined ? {} : { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  const response = await fetch(API + path, body === undefined ? {} : { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
   const data = await response.json().catch(() => ({}));
   if (!response.ok) throw new Error(data.detail || `Request failed (${response.status})`);
   return data;
@@ -1090,16 +1139,13 @@ async function start() {
   bindControls();
   buildLinks();
   bindIdentity();
-  let config = null;
-  try {
-    const response = await fetch("api/config");
-    if (response.ok) config = await response.json();
-  } catch (error) { /* static replay */ }
+  const config = await findServer();
   const bundled = await fetch("recording.json").then((response) => (response.ok ? response.json() : null)).catch(() => null);
   state.bundled = bundled;
   if (bundled) { prepare(bundled); buildStatic(); }
   if (config) setupLive(config);
   else $("#get").hidden = false;
+  if (config && API) newerDownload(config);
   if (!state.rec) { status("No recording is available yet. Start a run.", true); return; }
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(render);
   render();

@@ -15,10 +15,11 @@ run one command in its folder.
 ./demo.sh
 ```
 
-On Windows, run `./demo.ps1` instead. You need Docker, kubectl and Python 3.12 or later. The
-first start builds the container images and downloads the photos of the service. We measure
-one autoscaler at a time, so the full results take about an hour and a half. `./demo.sh down`
-removes the cluster when you are done.
+On Windows, run `./demo.ps1` instead. The script checks for Docker, kubectl and Python 3.12
+or later, and offers to install what is missing. It then opens the demo page, which shows
+the runs of your machine next to ours. The first start builds the container images and
+downloads the photos of the service. We measure one autoscaler at a time, so the full
+results take about an hour and a half. `./demo.sh down` removes the cluster when you are done.
 
 ## What we measure
 
