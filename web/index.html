@@ -57,11 +57,19 @@
     <section class="wrap intro">
       <div class="intro-text">
         <h1 class="paper-title">Weathering Traffic Storms: Lowering Cost and SLO Violations of Cloud Services with the Nakhoda Autoscaler</h1>
-        <p class="lede"><span id="lane-names">Four</span> autoscalers scale the same thumbnail service under the same requests. A red border or a cross means a late request.</p>
+        <p class="lede">This demo compares <span id="lane-names">four</span> autoscalers on the thumbnail service.</p>
         <p class="demo-note">A demo on one machine, not a reproduction of the paper.</p>
+        <p class="demo-note">Best config per autoscaler is selected.</p>
         <p class="warning" id="warning" hidden></p>
         <dl class="facts" id="facts"></dl>
       </div>
+      <aside class="live get" id="get" hidden>
+        <h2>Run it on your machine</h2>
+        <a class="btn primary" id="download" href="nakhoda-demo.zip" download>Download the demo</a>
+        <p class="small">Unzip it and run one command in its folder. You need Docker, kubectl and Python 3.12.</p>
+        <pre class="cmd"><code>./demo.sh</code></pre>
+        <p class="small">Your results then play next to ours.</p>
+      </aside>
       <aside class="live" id="live" hidden>
         <fieldset id="lane-select"><legend>Measure on this machine</legend></fieldset>
         <p class="small batch-note" id="batch-note"></p>
@@ -80,7 +88,7 @@
     <section class="transport" aria-label="Playback">
       <div class="view" id="view" role="group" aria-label="What to show">
         <button type="button" data-view="ours" aria-pressed="true" title="The run we recorded on our machine">Replay of our run</button>
-        <button type="button" data-view="yours" aria-pressed="false" title="Run ./demo.sh up to measure on your machine" disabled>Live on this machine</button>
+        <button type="button" data-view="yours" aria-pressed="false" title="Download the demo to measure on your machine" disabled>Live on this machine</button>
       </div>
       <button id="play" class="play" type="button" aria-label="Play">
         <svg class="i-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5v17l14-8.5z"/></svg>

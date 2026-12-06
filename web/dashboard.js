@@ -109,7 +109,7 @@ function cheapestUnderLimit() {
 
 function texts() {
   const rec = state.rec, keys = lanes.map((lane) => lane.key);
-  $("#lane-names").textContent = WORDS_NUM[keys.length] || String(keys.length);
+  $("#lane-names").textContent = (WORDS_NUM[keys.length] || String(keys.length)).toLowerCase();
   const by = Object.fromEntries(lanes.map((lane) => [lane.key, lane.totals]));
   let headline = `${keys.length === 2 ? "Two" : WORDS_NUM[keys.length] || keys.length} autoscalers serve the same thumbnail requests`;
   let timeline = "Replicas and late requests over time";
@@ -891,7 +891,7 @@ function setupLive(config) {
   state.config = config;
   $("#live").hidden = false;
   $("#lane-select").insertAdjacentHTML("beforeend", Object.entries(config.lanes).map(([key, name]) => `<label title="${(LANES[key] || {}).note || ""}"><input type="checkbox" value="${key}" checked> ${SHORT[key] || name}</label>`).join(""));
-  $("#batch-note").textContent = "One autoscaler at a time, about 1.5 hours for all four.";
+  $("#batch-note").textContent = "Estimated time for full results: about 1.5 hours. We run one autoscaler at a time.";
   if (config.warning) { $("#warning").textContent = config.warning; $("#warning").hidden = false; }
   $("#start").addEventListener("click", async () => {
     const selected = [...document.querySelectorAll("#lane-select input:checked")].map((input) => input.value);
@@ -1070,6 +1070,7 @@ function buildLinks() {
   const paper = PAPER_URL ? `<a href="${PAPER_URL}">Paper</a>` : "<span>Paper, coming to arXiv soon</span>";
   $("#links").innerHTML = `<a href="${SITE}">Project page</a>${paper}<a href="${SITE}#teaser">Teaser</a><a href="${SITE}#results">Results</a><a href="${SITE}#code">Code</a><a href="${SITE}#cite">Cite</a>`;
   $("#home").href = SITE;
+  $("#download").href = `${SITE}demo/nakhoda-demo.zip`;
   const cards = [
     [PAPER_URL || null, "Read the paper", PAPER_URL ? "The full design and evaluation" : "Coming to arXiv soon"],
     [SITE, "Project page", "The problem, the design and the results"],
@@ -1098,6 +1099,7 @@ async function start() {
   state.bundled = bundled;
   if (bundled) { prepare(bundled); buildStatic(); }
   if (config) setupLive(config);
+  else $("#get").hidden = false;
   if (!state.rec) { status("No recording is available yet. Start a run.", true); return; }
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(render);
   render();
