@@ -1128,9 +1128,10 @@ function bindIdentity() {
 
 function buildLinks() {
   const paper = PAPER_URL ? `<a href="${PAPER_URL}">Paper</a>` : "<span>Paper, coming to arXiv soon</span>";
-  $("#links").innerHTML = `<a href="${SITE}">Project page</a>${paper}<a href="${SITE}#teaser">Teaser</a><a href="${SITE}#results">Results</a><a href="${SITE}#code">Code</a><a href="${SITE}#cite">Cite</a>`;
+  $("#links").innerHTML = `<a class="docs-link" href="${SITE}demo/docs.html">How the demo works</a><a href="${SITE}">Project page</a>${paper}<a href="${SITE}#teaser">Teaser</a><a href="${SITE}#results">Results</a><a href="${SITE}#code">Code</a><a href="${SITE}#cite">Cite</a>`;
   $("#home").href = SITE;
   $("#download").href = `${SITE}demo/nakhoda-demo.zip`;
+  for (const link of document.querySelectorAll(".docs-link")) link.href = `${SITE}demo/docs.html`;
   const cards = [
     [PAPER_URL || null, "Read the paper", PAPER_URL ? "The full design and evaluation" : "Coming to arXiv soon"],
     [SITE, "Project page", "The problem, the design and the results"],

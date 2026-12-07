@@ -24,7 +24,13 @@ def install_environment(python):
     digest = hashlib.sha256(requirements.read_bytes()).hexdigest()
     installed = python.parents[1] / "requirements.sha256"
     if not installed.exists() or digest != installed.read_text():
-        subprocess.run([python, "-m", "pip", "install", "-r", requirements], check=True)
+        import progress
+
+        with progress.log() as handle:
+            result = subprocess.run([python, "-m", "pip", "install", "-r", requirements], stdout=handle,
+                                    stderr=subprocess.STDOUT)
+        if result.returncode:
+            raise ValueError(f"Installing the Python packages failed. See {progress.LOG}.")
         installed.write_text(digest)
 
 
@@ -32,9 +38,11 @@ async def serve_dashboard(app, kubeconfig, open_browser=True):
     import uvicorn
     import webbrowser
 
+    import progress
     from prereqs import PAGE
 
-    server = uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=17881, access_log=False))
+    server = uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=17881, access_log=False,
+                                           log_level="warning"))
 
     async def watch_cluster():
         while kubeconfig.is_file():
@@ -46,8 +54,9 @@ async def serve_dashboard(app, kubeconfig, open_browser=True):
         # latest page. The local copy is there for browsers that block the connection.
         while not server.started:
             await asyncio.sleep(0.2)
+        progress.ready()
         print(f"Dashboard: {PAGE}?local=1\nWithout internet, or if the browser blocks the connection: "
-              "http://127.0.0.1:17881", flush=True)
+              "http://127.0.0.1:17881\nPress Ctrl+C to stop the demo.", flush=True)
         if open_browser:
             webbrowser.open(f"{PAGE}?local=1")
 
@@ -127,7 +136,14 @@ def main():
             print("No demo cluster from this checkout is running.")
             return
         if args.command == "up":
+            import progress
+            import prereqs
+
+            if prereqs.already_running():
+                return
+            progress.step("python")
             install_environment(python)
+            progress.finish()
         if os.name == "nt":
             # Windows has no exec. The child keeps the console, and we pass on its exit code.
             raise SystemExit(subprocess.run([str(python), __file__, *sys.argv[1:]]).returncode)
@@ -136,6 +152,7 @@ def main():
     import cluster
     from scheduler import LANES
     import prereqs
+    import progress
 
     # A closed terminal or a kill ends the demo like Ctrl+C, so the cluster stops as well.
     def interrupt(*_):
@@ -159,12 +176,13 @@ def main():
     else:
         if prereqs.already_running():
             return
+        progress.step("docker")
         prereqs.newer_version()
         prereqs.ensure_docker()
         try:
             start(args, cluster, LANES, parser)
         except KeyboardInterrupt:
-            pass
+            progress.stop()
         finally:
             # Ctrl+C ends the demo, also during startup. The stopped cluster frees the memory
             # of Docker and keeps its state, and ./demo.sh starts it again.
@@ -174,8 +192,6 @@ def main():
 
 def start(args, cluster, LANES, parser):
     """Prepare the cluster and serve the dashboard until Ctrl+C."""
-    if not cluster.KUBECONFIG.exists():
-        print("Preparing the Nakhoda demo. The first run builds local container images.", flush=True)
     lanes = {"default": DEFAULT_LANES, "all": list(LANES)}.get(args.lanes) or args.lanes.split(",")
     lanes = [ALIASES.get(lane, lane) for lane in lanes]
     if not lanes or len(lanes) != len(set(lanes)) or set(lanes) - LANES.keys():
@@ -189,6 +205,8 @@ def start(args, cluster, LANES, parser):
         photos = pool.submit(prepare)
         engine = cluster.up(lanes, args.replica_cap, startup_delay_s=args.startup_delay,
                             check_capacity=args.check_capacity)
+        if not photos.done():
+            progress.note("Waiting for the photo download to finish.")
         photos = photos.result()
 
     from server import application
@@ -203,5 +221,11 @@ if __name__ == "__main__":
     except KeyboardInterrupt:
         raise SystemExit(130) from None
     except (ValueError, OSError, subprocess.SubprocessError) as exc:
+        import progress
+
+        progress.stop()
         print(exc, file=sys.stderr)
+        if isinstance(exc, subprocess.SubprocessError) and progress.LOG.exists():
+            print(f"The last lines of {progress.LOG}:", file=sys.stderr)
+            print("".join(progress.LOG.read_text(errors="replace").splitlines(True)[-15:]), file=sys.stderr)
         raise SystemExit(1) from exc

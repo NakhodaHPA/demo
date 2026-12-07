@@ -14,6 +14,8 @@ import time
 import urllib.request
 from pathlib import Path
 
+import progress
+
 ROOT = Path(__file__).resolve().parent
 PAGE = "https://nakhodahpa.github.io/demo/"
 DOCKER_DESKTOP = "https://www.docker.com/products/docker-desktop/"
@@ -40,7 +42,7 @@ def docker_state():
 
 
 def wait_for_docker(seconds=240):
-    print("Waiting for Docker to start.", flush=True)
+    progress.note("Waiting for Docker to start.")
     deadline = time.monotonic() + seconds
     while time.monotonic() < deadline:
         state = docker_state()
@@ -78,11 +80,11 @@ def start_colima(fresh=False):
 def macos(state):
     desktop = Path("/Applications/Docker.app")
     if desktop.exists() and not shutil.which("colima"):
-        print("Starting Docker Desktop.", flush=True)
+        progress.note("Starting Docker Desktop.")
         subprocess.run(["open", "-a", "Docker"], check=False)
         return
     if shutil.which("colima"):
-        print("Starting Colima.", flush=True)
+        progress.note("Starting Colima.")
         start_colima()
         return
     if shutil.which("brew") and ask("Docker is not running on this Mac. Install Colima and the Docker "
@@ -115,7 +117,7 @@ def linux(state):
 def windows(state):
     desktop = Path(os.environ.get("ProgramFiles", r"C:\Program Files")) / "Docker" / "Docker" / "Docker Desktop.exe"
     if state == "stopped" and desktop.exists():
-        print("Starting Docker Desktop.", flush=True)
+        progress.note("Starting Docker Desktop.")
         subprocess.Popen([str(desktop)])
         return
     if state == "missing" and shutil.which("winget") and ask("Docker is not installed. Install Docker "
