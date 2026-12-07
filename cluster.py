@@ -1,5 +1,6 @@
 """Provision the demo's single k3d cluster and its controller lanes."""
 
+import contextlib
 import hashlib
 import json
 import os
@@ -419,36 +420,74 @@ def resume_lanes(lanes, cap, peak, slo_ms):
         run(*kubectl("apply", "-f", "-"), input_text="\n---\n".join(specs))
 
 
-def build_images(lanes):
-    run("docker", "build", "-t", IMAGES["thumbnailer"], str(WORKLOAD))
-    run("docker", "build", "-t", IMAGES["gateway"], str(ROOT))
-    images = [IMAGES["thumbnailer"], IMAGES["gateway"]]
-    if set(lanes) & PYTHON_CONTROLLERS:
-        with tempfile.TemporaryDirectory(dir=STATE) as directory:
-            context = Path(directory)
+# Ready-made images of the demo for Intel/AMD and ARM machines, published by
+# publish_images.py. Their tag is a digest of the files they are built from, so a download
+# finds its images, and changed code builds its own.
+REGISTRY = "ghcr.io/nakhodahpa/demo-"
+
+
+def context_digest(directory):
+    digest = hashlib.sha256()
+    for path in sorted(item for item in Path(directory).rglob("*")
+                       if item.is_file() and "__pycache__" not in item.parts):
+        digest.update(path.relative_to(directory).as_posix().encode() + b"\0" + path.read_bytes() + b"\0")
+    return digest.hexdigest()[:16]
+
+
+@contextlib.contextmanager
+def image_contexts(lanes):
+    """The build context of each image that the lanes need: (name, local tag, folder)."""
+    skip = shutil.ignore_patterns("__pycache__")
+    with tempfile.TemporaryDirectory(dir=STATE) as directory:
+        root = Path(directory)
+        contexts = []
+        shutil.copytree(WORKLOAD, root / "thumbnailer", ignore=skip)
+        contexts.append(("thumbnailer", IMAGES["thumbnailer"], root / "thumbnailer"))
+        (root / "gateway").mkdir()
+        for name in ("Dockerfile", "gateway.py", "gateway-requirements.txt"):
+            shutil.copy2(ROOT / name, root / "gateway" / name)
+        contexts.append(("gateway", IMAGES["gateway"], root / "gateway"))
+        if set(lanes) & PYTHON_CONTROLLERS:
+            context = root / "controller"
             for part in ("nakhoda", "wes", "lg"):
-                shutil.copytree(AUTOSCALER / part, context / part, dirs_exist_ok=True, ignore=shutil.ignore_patterns("__pycache__"))
-            shutil.copytree(BASELINES, context / "autoscaling_baselines", dirs_exist_ok=True,
-                            ignore=shutil.ignore_patterns("__pycache__"))
+                shutil.copytree(AUTOSCALER / part, context / part, dirs_exist_ok=True, ignore=skip)
+            shutil.copytree(BASELINES, context / "autoscaling_baselines", dirs_exist_ok=True, ignore=skip)
             shutil.copy2(AUTOSCALER / "requirements-runtime.txt", context / "requirements-runtime.txt")
             # The demo image adds the forecast and its trained files (forecaster/README.md).
             shutil.copy2(ROOT / "forecaster" / "Dockerfile", context / "Dockerfile")
             if (ROOT / "forecaster" / "artifacts").is_dir():
                 shutil.copytree(ROOT / "forecaster" / "artifacts", context / "wes" / "deepar", dirs_exist_ok=True)
-            run("docker", "build", "-t", IMAGES["controller"], str(context))
-        images.append(IMAGES["controller"])
-    if "predictive" in lanes:
-        source = release_asset(
-            f"https://codeload.github.com/jthomperoo/predictive-horizontal-pod-autoscaler/tar.gz/{PHPA_REVISION}",
-            "7e90e879ffb234a697eb0e656f3345a0d200f7997b7616fbf6738a1ac0719af3",
-        )
-        with tempfile.TemporaryDirectory(dir=STATE) as directory:
+            contexts.append(("controller", IMAGES["controller"], context))
+        if "predictive" in lanes:
+            source = release_asset(
+                f"https://codeload.github.com/jthomperoo/predictive-horizontal-pod-autoscaler/tar.gz/{PHPA_REVISION}",
+                "7e90e879ffb234a697eb0e656f3345a0d200f7997b7616fbf6738a1ac0719af3",
+            )
             with tarfile.open(fileobj=BytesIO(source), mode="r:gz") as archive:
-                archive.extractall(directory, filter="data")
-            context = Path(directory) / f"predictive-horizontal-pod-autoscaler-{PHPA_REVISION}"
+                archive.extractall(root / "phpa-source", filter="data")
+            context = root / "phpa-source" / f"predictive-horizontal-pod-autoscaler-{PHPA_REVISION}"
             shutil.copy2(BASELINES / "phpa" / "Dockerfile", context / "Dockerfile")
-            run("docker", "build", "-t", PHPA_IMAGE, str(context))
-        images.append(PHPA_IMAGE)
+            contexts.append(("phpa", PHPA_IMAGE, context))
+        yield contexts
+
+
+def have_image(image):
+    return subprocess.run(["docker", "image", "inspect", image], capture_output=True).returncode == 0
+
+
+def build_images(lanes):
+    """Download the published images, or build them when the code differs or we are offline."""
+    images = []
+    with image_contexts(lanes) as contexts:
+        for name, tag, context in contexts:
+            published = f"{REGISTRY}{name}:{context_digest(context)}"
+            try:
+                if not have_image(published):
+                    run("docker", "pull", "--quiet", published, timeout=1800)
+                run("docker", "tag", published, tag)
+            except subprocess.SubprocessError:
+                run("docker", "build", "-t", tag, str(context), timeout=3600)
+            images.append(tag)
     return images
 
 

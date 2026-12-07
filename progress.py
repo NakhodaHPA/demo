@@ -13,8 +13,8 @@ STEPS = {
     "python": ("Preparing the Python packages", "about a minute the first time, then seconds"),
     "docker": ("Checking Docker", "seconds, or a few minutes if Docker has to start"),
     "cluster": ("Starting the Kubernetes cluster", "about a minute"),
-    "images": ("Building the container images",
-               "10 to 30 minutes the first time, depending on your connection, then about a minute"),
+    "images": ("Getting the container images",
+               "a few minutes the first time, depending on your connection, then seconds"),
     "load": ("Loading the images into the cluster", "one to three minutes"),
     "services": ("Starting the services", "about a minute"),
 }
