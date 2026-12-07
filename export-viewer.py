@@ -12,7 +12,7 @@ import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
-REPOS = ("demo", "autoscaler", "baselines", "experiments")
+REPOS = ("demo", "nakhoda", "baselines", "experiments")
 LAUNCHERS = {
     # Windows marks downloaded scripts, so the default policy would block demo.ps1.
     "demo.cmd": '@powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0demo\\demo.ps1" %*\r\n',
