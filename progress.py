@@ -22,7 +22,7 @@ ORDER = list(STEPS)
 TERMINAL = sys.stdout.isatty()
 # The launcher restarts itself in its own Python, so the start time travels in the environment.
 os.environ.setdefault("NAKHODA_DEMO_START", str(time.time()))
-_state = {"step": None, "since": 0.0, "extra": "", "thread": None,
+_state = {"step": None, "since": 0.0, "extra": "", "thread": None, "paused": False,
           "start": time.monotonic() - (time.time() - float(os.environ["NAKHODA_DEMO_START"]))}
 _lock = threading.Lock()
 
@@ -51,7 +51,9 @@ def _tick():
     while _state["step"] is not None:
         now = time.monotonic()
         elapsed = now - _state["since"]
-        if TERMINAL:
+        if _state["paused"]:
+            pass
+        elif TERMINAL:
             _line(f"  running for {clock(elapsed)}{_state['extra']}")
         elif now - last_report >= 60:
             _line(f"  still running, {clock(elapsed)}{_state['extra']}")
@@ -87,6 +89,22 @@ def step(key):
 def extra(text):
     """A short status after the elapsed time, for example the photos downloaded so far."""
     _state["extra"] = f", {text}" if text else ""
+
+
+def ask(question):
+    """A yes or no question, yes by default. Without a terminal the answer is no."""
+    if not sys.stdin.isatty():
+        return False
+    _state["paused"] = True
+    try:
+        with _lock:
+            sys.stdout.write("\r\033[K" if TERMINAL else "")
+            sys.stdout.flush()
+        return input(f"{question} [Y/n] ").strip().lower() in ("", "y", "yes")
+    except EOFError:
+        return False
+    finally:
+        _state["paused"] = False
 
 
 def note(text):
