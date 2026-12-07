@@ -9,8 +9,12 @@ from pathlib import Path
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
+import progress
+
 ROOT = Path(__file__).resolve().parent
 CATALOG = ROOT / "web" / "photo-catalog.json"
+# The requests upload a fixed pool of photos, so the replay can show them. We download only these.
+POOL = ROOT / "traces" / "photo-pool.json"
 CACHE = ROOT / ".demo" / "photos"
 BUCKET = "https://inaturalist-open-data.s3.amazonaws.com/photos/"
 SIZE_LIMIT = 1_900_000
@@ -68,27 +72,26 @@ def download(item):
 
 
 def prepare(limit=None):
-    photos = list(read_catalog().values())
+    pool = set(json.loads(POOL.read_text()))
+    photos = [item for item in read_catalog().values() if item["id"] in pool]
     subset = photos if limit is None else photos[:limit]
     CACHE.mkdir(parents=True, exist_ok=True)
     missing = [item for item in subset if not any(
         (CACHE / (item["id"] + extension)).is_file() for extension in (".jpg", ".unavailable")
     )]
     if missing:
-        print(f"Downloading {len(missing)} CC0 photos into the local cache.", flush=True)
         received = 0
         with ThreadPoolExecutor(max_workers=8) as pool:
             futures = [pool.submit(download, photo) for photo in missing]
             for completed, future in enumerate(as_completed(futures), 1):
                 received += future.result() is not None
-                if completed % 500 == 0:
-                    print(f"Checked {completed}/{len(missing)} photo URLs.", flush=True)
-        if received != len(missing):
-            print(f"Skipped {len(missing) - received} unavailable or invalid photos.", flush=True)
+                progress.extra(f"photos {completed} of {len(missing)}")
+        progress.extra("")
     available = installed_photos()
-    if len(available) < min(len(subset), 100):
+    if len([photo for photo in available if photo in pool]) < min(len(subset), 100):
         raise ValueError("Too few photos are cached. Check the connection and run up again.")
-    print(f"{len(available)} CC0 photos cached locally.", flush=True)
+    with progress.log() as handle:
+        handle.write(f"{len(available)} CC0 photos cached locally.\n")
     return available
 
 

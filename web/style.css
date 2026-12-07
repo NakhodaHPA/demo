@@ -242,3 +242,12 @@ a.next-card:hover { border-color: var(--accent); }
 .id-confirm p { margin: 0 0 .9em; color: var(--muted); font-size: .95rem; text-align: left; hyphens: none; }
 .id-confirm .id-confirm-title { font: 700 1.15rem/1.25 var(--sans); color: var(--text); margin-bottom: .5em; }
 .id-confirm-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+
+/* Documentation page */
+.docs { max-width: 760px; padding: 28px 0 48px; }
+.docs h1 { margin-bottom: 1rem; }
+.docs h2 { margin: 1.6rem 0 .6rem; }
+.docs p { color: var(--text); text-align: left; hyphens: none; }
+.docs img { display: block; max-width: 100%; margin: 1rem 0; border: 1px solid var(--line); border-radius: 8px; background: #fff; }
+.docs code { font-family: var(--mono); font-size: .9em; }
+.docs .cmd { margin: .4rem 0 1rem; }

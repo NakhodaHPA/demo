@@ -15,6 +15,7 @@ from pathlib import Path
 from string import Template
 from urllib.parse import urlsplit
 
+import progress
 from demo_tools import helm
 from scheduler import LANES, MIN_REPLICAS
 
@@ -54,8 +55,15 @@ TARGETS = {"nakhoda": 60, "hpa": 50, "fasthpa": 50, "predictive": 50, "autopilot
 
 
 def run(*args, capture=False, input_text=None, timeout=420, env=None):
-    return subprocess.run(args, check=True, capture_output=capture, text=True,
-                          input=input_text, timeout=timeout, env=env).stdout
+    """Run a tool. Its messages go to .demo/launch.log, so the terminal shows the steps only."""
+    with progress.log() as handle:
+        handle.write("$ " + " ".join(map(str, args))[:400] + "\n")
+        handle.flush()
+        result = subprocess.run(args, stdout=subprocess.PIPE if capture else handle, stderr=handle, text=True,
+                                input=input_text, timeout=timeout, env=env)
+    if result.returncode:
+        raise subprocess.CalledProcessError(result.returncode, args, result.stdout)
+    return result.stdout
 
 
 def k3d(download=False):
@@ -113,7 +121,7 @@ def kubectl_binary():
         name = "kubectl.exe" if system == "windows" else "kubectl"
         binary = STATE / f"kubectl-{KUBECTL_VERSION}" / name
         if not binary.exists():
-            print(f"Downloading kubectl {KUBECTL_VERSION} into the demo folder.", flush=True)
+            progress.note(f"Downloading kubectl {KUBECTL_VERSION} into the demo folder.")
             with urllib.request.urlopen(f"https://dl.k8s.io/release/{KUBECTL_VERSION}/bin/{target}/{name}",
                                         timeout=120) as response:
                 content = response.read(200 * 1024 * 1024)
@@ -528,7 +536,8 @@ def up(lanes, cap, *, startup_delay_s=DEFAULT_STARTUP_DELAY_S, rebuild=True, che
     kubectl_binary()
     engine = allocation()
     needs = estimate(lanes, cap)
-    print(json.dumps({"engine": engine, "preflight_estimate": needs}, indent=2), flush=True)
+    with progress.log() as handle:
+        handle.write(json.dumps({"engine": engine, "preflight_estimate": needs}, indent=2) + "\n")
     # A run measures as many methods at once as fit, so one method must fit at its largest size.
     single = estimate(lanes[:1], cap)
     docker_needs = [values for key, values in single.items() if not key.startswith("host_")]
@@ -539,11 +548,12 @@ def up(lanes, cap, *, startup_delay_s=DEFAULT_STARTUP_DELAY_S, rebuild=True, che
             f"One method at up to {cap} replicas may request {need_cpu:.1f} CPUs and {need_mib / 1024:.1f} GiB "
             f"of memory, and Docker has {engine['cpu']} CPUs and {engine['memory_mib'] / 1024:.1f} GiB. During a "
             "burst some pods may stay Pending. Give Docker more resources or lower --replica-cap.")
-        print("Warning: " + engine["warning"], flush=True)
+        progress.note("Warning: " + engine["warning"])
+    progress.step("cluster")
     binary = k3d(download=True)
     if exists(binary) and cluster_owner().is_file() and not ensure_running(binary):
         # Our results live in .demo/recordings on the host, so a new cluster loses nothing.
-        print("The demo cluster did not start again. We create a new one.", flush=True)
+        progress.note("The demo cluster did not start again. We create a new one.")
         k3d_run(binary, "cluster", "delete", CLUSTER)
     if exists(binary):
         if not cluster_owner().is_file():
@@ -562,13 +572,16 @@ def up(lanes, cap, *, startup_delay_s=DEFAULT_STARTUP_DELAY_S, rebuild=True, che
     with KUBECONFIG.open("w") as config:
         KUBECONFIG.chmod(0o600)
         config.write(k3d_run(binary, "kubeconfig", "get", CLUSTER, capture=True))
+    progress.step("images")
     images = build_images(lanes) if rebuild else [
         image for name, image in IMAGES.items()
         if name != "controller" or set(lanes) & PYTHON_CONTROLLERS
     ]
     if "predictive" in lanes and not rebuild:
         images.append(PHPA_IMAGE)
+    progress.step("load")
     k3d_run(binary, "image", "import", *images, "--cluster", CLUSTER)
+    progress.step("services")
     image_versions = {image: run("docker", "image", "inspect", image, "--format", "{{.Id}}",
                                  capture=True).strip() for image in images}
     lane_objects = [lane_resources(lane, cap, startup_delay_s) for lane in lanes]
@@ -605,7 +618,7 @@ def ensure_running(binary):
     info = next((item for item in clusters if item["name"] == CLUSTER), None)
     try:
         if info and info.get("serversRunning", 0) < info.get("serversCount", 1):
-            print("Starting the demo cluster again.", flush=True)
+            progress.note("Starting the demo cluster again.")
             k3d_run(binary, "cluster", "start", CLUSTER, "--wait", "--timeout", "180s")
         probe = STATE / "probe-kubeconfig.yaml"
         probe.write_text(k3d_run(binary, "kubeconfig", "get", CLUSTER, capture=True))
