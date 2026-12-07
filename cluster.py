@@ -39,7 +39,9 @@ IMAGES = {key: f"nakhoda-local/{key}:dev" for key in ("thumbnailer", "controller
 PHPA_IMAGE = "nakhoda-local/phpa:v0.13.2"
 PHPA_REVISION = "c91d060920fb7197c74dce1323f4ba560180ed5f"
 BASELINES = ROOT.parent / "baselines" / "autoscaling_baselines"
-AUTOSCALER = ROOT.parent / "autoscaler"
+# The controller repository, named nakhoda since December 2026 (autoscaler in older checkouts).
+AUTOSCALER = next((ROOT.parent / name for name in ("nakhoda", "autoscaler") if (ROOT.parent / name).is_dir()),
+                  ROOT.parent / "nakhoda")
 WORKLOAD = ROOT.parent / "experiments" / "applications" / "thumbnailer"
 PROFILE = ROOT / "profiles" / "thumbnailer-demo"
 PYTHON_CONTROLLERS = {"nakhoda", "fasthpa", "autopilot"}

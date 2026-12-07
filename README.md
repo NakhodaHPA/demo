@@ -7,7 +7,7 @@
   <img src="https://img.shields.io/badge/Paper-under%20review-32127A" alt="Paper under review">
   <a href="https://nakhodahpa.github.io/#teaser"><img src="https://img.shields.io/badge/Teaser-2%20min-32127A" alt="Teaser video"></a>
   <br>
-  <a href="https://github.com/NakhodaHPA/autoscaler"><img src="https://img.shields.io/badge/Code-NakhodaHPA%2Fautoscaler-00A693" alt="Code"></a>
+  <a href="https://github.com/NakhodaHPA/nakhoda"><img src="https://img.shields.io/badge/Code-NakhodaHPA%2Fnakhoda-00A693" alt="Code"></a>
   <a href="https://nakhodahpa.github.io/demo/"><img src="https://img.shields.io/badge/Demo-nakhodahpa.github.io%2Fdemo-00A693" alt="Demo page"></a>
   <img src="https://img.shields.io/badge/Artifact-coming%20soon-8C8C8C" alt="Artifact coming soon">
   <img src="https://img.shields.io/badge/License-MIT-4A4A4A" alt="MIT License">
@@ -52,7 +52,7 @@ the folder. [docs/details.md](docs/details.md) describes how the demo works.
 | Demo page | https://nakhodahpa.github.io/demo/ |
 | Paper | coming to arXiv |
 | Teaser video (2 min) | https://nakhodahpa.github.io/#teaser |
-| Controller | https://github.com/NakhodaHPA/autoscaler |
+| Controller | https://github.com/NakhodaHPA/nakhoda |
 | Baselines | https://github.com/NakhodaHPA/baselines |
 | Experiments | https://github.com/NakhodaHPA/experiments |
 | Reproducibility guide | coming with the artifact |
