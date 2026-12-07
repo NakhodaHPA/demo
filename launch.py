@@ -55,7 +55,9 @@ async def serve_dashboard(app, kubeconfig, open_browser=True):
         while not server.started:
             await asyncio.sleep(0.2)
         progress.ready()
-        print(f"Dashboard: {PAGE}?local=1\nWithout internet, or if the browser blocks the connection: "
+        print(f"Dashboard: {PAGE}?local=1\n"
+              "Your browser asks whether the page may access your local network. Choose Allow, so that\n"
+              "it can show the demo on this machine. Without internet, or if you prefer, open "
               "http://127.0.0.1:17881\nPress Ctrl+C to stop the demo.", flush=True)
         if open_browser:
             webbrowser.open(f"{PAGE}?local=1")
