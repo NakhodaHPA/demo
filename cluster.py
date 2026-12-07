@@ -555,9 +555,15 @@ def up(lanes, cap, *, startup_delay_s=DEFAULT_STARTUP_DELAY_S, rebuild=True, che
         # Our results live in .demo/recordings on the host, so a new cluster loses nothing.
         progress.note("The demo cluster did not start again. We create a new one.")
         k3d_run(binary, "cluster", "delete", CLUSTER)
+    if exists(binary) and not cluster_owner().is_file():
+        # Docker allows one cluster of this name, for example from an earlier download.
+        if not progress.ask("Another folder of the demo has its cluster running or stopped, for example an "
+                            "earlier download. Remove that cluster and create a new one here? Its results "
+                            "stay in its folder."):
+            raise ValueError(f"Another folder of the demo owns the cluster {CLUSTER}. Run ./demo.sh down in "
+                             "that folder, then ./demo.sh here.")
+        k3d_run(binary, "cluster", "delete", CLUSTER)
     if exists(binary):
-        if not cluster_owner().is_file():
-            raise ValueError(f"A cluster named {CLUSTER} already exists outside this checkout.")
         if check_capacity:
             raise ValueError("Run down before starting a fresh capacity check.")
         selection = STATE / "selection.json"

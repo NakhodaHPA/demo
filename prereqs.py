@@ -21,11 +21,7 @@ PAGE = "https://nakhodahpa.github.io/demo/"
 DOCKER_DESKTOP = "https://www.docker.com/products/docker-desktop/"
 
 
-def ask(question):
-    """Yes by default. Without a terminal we do not install anything."""
-    if not sys.stdin.isatty():
-        return False
-    return input(f"{question} [Y/n] ").strip().lower() in ("", "y", "yes")
+ask = progress.ask  # yes by default, and no without a terminal
 
 
 def docker_state():
