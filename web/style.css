@@ -186,9 +186,9 @@ a { color: var(--accent); }
 .tag { display: inline-block; margin-left: 6px; padding: 0 6px; border: 1px solid var(--line); border-radius: 999px; font-size: .75rem; color: var(--muted); font-weight: 400; vertical-align: middle; }
 
 .intro { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px 28px; }
-.intro:has(#live:not([hidden])), .intro:has(#get:not([hidden])) { grid-template-columns: minmax(0, 1fr) 340px; }
+.intro:has(#live:not([hidden])), .intro:has(#get:not([hidden])), .intro:has(#connect:not([hidden])) { grid-template-columns: minmax(0, 1fr) 340px; }
 .live-row { flex-direction: column; align-items: stretch; gap: 12px; }
-@media (max-width: 1020px) { .intro:has(#live:not([hidden])), .intro:has(#get:not([hidden])) { grid-template-columns: 1fr; } }
+@media (max-width: 1020px) { .intro:has(#live:not([hidden])), .intro:has(#get:not([hidden])), .intro:has(#connect:not([hidden])) { grid-template-columns: 1fr; } }
 
 .hero { position: relative; overflow: hidden; margin-bottom: 4px; }
 .contours { position: absolute; inset: 0; width: 100%; height: 100%; color: var(--line); opacity: .75; pointer-events: none; }
@@ -230,9 +230,9 @@ a { color: var(--accent); }
 a.next-card:hover { border-color: var(--accent); }
 .next-card span { color: var(--muted); font-size: .9rem; }
 .next-card.off { opacity: .6; }
-.get h2 { margin: 0; }
+.get h2, .connect h2 { margin: 0; }
 .get .btn { align-self: start; text-decoration: none; }
-.get p { margin: 0; text-align: left !important; hyphens: none !important; }
+.get p, .connect p { margin: 0; text-align: left !important; hyphens: none !important; }
 .cmd { margin: 0; padding: 8px 12px; border-radius: 8px; background: var(--bg-deep); font: 500 .95rem var(--mono); }
 .warning-text { color: var(--violation); }
 
@@ -251,3 +251,10 @@ a.next-card:hover { border-color: var(--accent); }
 .docs img { display: block; max-width: 100%; margin: 1rem 0; border: 1px solid var(--line); border-radius: 8px; background: #fff; }
 .docs code { font-family: var(--mono); font-size: .9em; }
 .docs .cmd { margin: .4rem 0 1rem; }
+
+/* Status of a run in the left column, and a line about patience under it */
+.runstate { margin-top: 14px; max-width: 760px; }
+.runstate .status { margin: 0; color: var(--text); font-size: 1rem; text-align: left; }
+.patience { margin: 6px 0 0; color: var(--accent); font-size: .95rem; text-align: left !important; hyphens: none !important; }
+.patience span { color: var(--muted); font-size: .88rem; margin-left: 6px; }
+.connect { border-color: var(--accent); border-width: 2px; }

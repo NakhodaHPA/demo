@@ -18,8 +18,10 @@ run one command in its folder.
 On Windows, run `demo.cmd` instead. The demo runs
 on your machine, not on a server of ours. The script checks for Docker, kubectl and Python
 3.12 or later, and offers to install what is missing. It then opens the demo page, which
-shows the runs of your machine next to ours. If your browser keeps the page from reaching
-your machine, the script also prints a local address. The first start builds the container
+shows the runs of your machine next to ours. Your browser asks whether the page may access
+your local network. Choose Allow, so that the page can reach the demo on your computer. It
+talks to nothing else there, and your results stay on your machine. If you prefer, the
+script also prints a local address that needs no permission. The first start builds the container
 images and downloads the photos of the service. We measure one autoscaler at a time, so the
 full results take about an hour and a half.
 

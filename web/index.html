@@ -72,10 +72,20 @@
         <p class="demo-note">Best config per autoscaler is selected.</p>
         <p class="warning" id="warning" hidden></p>
         <dl class="facts" id="facts"></dl>
+        <div class="runstate">
+          <p class="status" id="status" role="status"></p>
+          <p class="patience" id="patience" hidden></p>
+        </div>
       </div>
+      <aside class="live connect" id="connect" hidden>
+        <h2>Connect to the demo on your machine</h2>
+        <p>Your browser now asks whether this page may access your local network. Please choose <b>Allow</b>.</p>
+        <p class="small">With it, this page talks to the demo that runs on your own computer, at 127.0.0.1:17881, and to nothing else there. Your results stay on your machine and never reach a server of ours. You can read the code in <code>demo/web/dashboard.js</code> of your download, and remove the permission later in the site settings of your browser.</p>
+        <p class="small" id="connect-note">Waiting for your browser.</p>
+        <p class="small" id="connect-alt">You can also open <a href="http://127.0.0.1:17881/">127.0.0.1:17881</a>, which needs no permission.</p>
+      </aside>
       <aside class="live get" id="get" hidden>
         <h2>Run it on your machine</h2>
-        <p class="small warning-text" id="get-note" hidden></p>
         <a class="btn primary" id="download" href="nakhoda-demo.zip" download>Download the demo</a>
         <p class="small">It runs on your machine, not on a server of ours. Unzip it and run one command in its folder. It installs what is missing, after asking you.</p>
         <pre class="cmd"><code>./demo.sh</code></pre>
@@ -90,7 +100,6 @@
           <button id="start" class="btn primary" type="button" title="One autoscaler at a time, 15 minutes each after a warm-up">Start</button>
           <button id="stop" class="btn" type="button" disabled title="End the run that is measuring">Stop</button>
         </div>
-        <p class="status" id="status" role="status"></p>
       </aside>
     </section>
   </div>

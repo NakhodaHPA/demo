@@ -895,10 +895,12 @@ async function findServer() {
   let remembered = false;
   try { remembered = localStorage.getItem("nakhoda-local") === "1"; } catch (error) { /* private window */ }
   if (location.protocol !== "https:" || !(asked || remembered)) return null;
+  if (asked) $("#connect").hidden = false;
   try {
     const found = await fetchConfig(LOCAL_SERVER);
     if (found && found.api === API_VERSION) {
       API = LOCAL_SERVER;
+      $("#connect").hidden = true;
       try { localStorage.setItem("nakhoda-local", "1"); } catch (error) { /* private window */ }
       return found;
     }
@@ -910,8 +912,10 @@ async function findServer() {
 }
 
 function blocked(text) {
-  $("#get-note").innerHTML = `${text} <a href="http://127.0.0.1:17881/">127.0.0.1:17881</a>.`;
-  $("#get-note").hidden = false;
+  $("#connect").hidden = false;
+  $("#connect-note").innerHTML = `${text} <a href="http://127.0.0.1:17881/">127.0.0.1:17881</a>.`;
+  $("#connect-note").classList.add("warning-text");
+  $("#connect-alt").hidden = true;
 }
 
 async function newerDownload(found) {
@@ -936,6 +940,27 @@ async function api(path, body) {
 function status(text, error = false) {
   $("#status").textContent = text;
   $("#status").classList.toggle("error", error);
+}
+
+// A run takes long, so a line about patience keeps the visitor company. It changes every
+// two minutes while a run measures.
+const PATIENCE = [
+  ["The strongest of all warriors are these two, Time and Patience.", "Leo Tolstoy, War and Peace"],
+  ["He that can have patience can have what he will.", "Benjamin Franklin, Poor Richard's Almanack"],
+  ["Do you have the patience to wait until your mud settles and the water is clear?", "Lao Tzu, Tao Te Ching, translated by Stephen Mitchell"],
+  ["Be patient, and you will make halva from unripe grapes.", "Persian proverb"],
+  ["Nakhoda does not wait for a burst. You, however, may have to wait for Nakhoda.", "This demo"],
+];
+let patienceTimer = 0;
+function patience(on) {
+  const line = $("#patience");
+  if (!on) { line.hidden = true; clearInterval(patienceTimer); patienceTimer = 0; return; }
+  if (patienceTimer) return;
+  let index = Math.floor(Math.random() * PATIENCE.length);
+  const show = () => { const [quote, by] = PATIENCE[index++ % PATIENCE.length]; line.innerHTML = `${quote} <span>${by}</span>`; };
+  show();
+  line.hidden = false;
+  patienceTimer = setInterval(show, 120000);
 }
 
 function setupLive(config) {
@@ -1069,6 +1094,7 @@ async function poll() {
   else if (live.phase === "measuring") status(live.stopping ? "Stopping." : `${turn}Running.`);
   else if (live.phase === "done") status("All turns finished. Your results replay together.");
   else if (live.phase === "stopped") status("Stopped.");
+  patience(active);
   if (active) pollTimer = setTimeout(poll, 2000);
 }
 
@@ -1156,7 +1182,7 @@ async function start() {
   state.bundled = bundled;
   if (bundled) { prepare(bundled); buildStatic(); }
   if (config) setupLive(config);
-  else $("#get").hidden = false;
+  else if ($("#connect").hidden) $("#get").hidden = false;
   if (config && API) newerDownload(config);
   if (!state.rec) { status("No recording is available yet. Start a run.", true); return; }
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(render);
