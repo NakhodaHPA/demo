@@ -72,8 +72,8 @@ def download(item):
 
 
 def prepare(limit=None):
-    pool = set(json.loads(POOL.read_text()))
-    photos = [item for item in read_catalog().values() if item["id"] in pool]
+    wanted = set(json.loads(POOL.read_text()))
+    photos = [item for item in read_catalog().values() if item["id"] in wanted]
     subset = photos if limit is None else photos[:limit]
     CACHE.mkdir(parents=True, exist_ok=True)
     missing = [item for item in subset if not any(
@@ -88,7 +88,7 @@ def prepare(limit=None):
                 progress.extra(f"photos {completed} of {len(missing)}")
         progress.extra("")
     available = installed_photos()
-    if len([photo for photo in available if photo in pool]) < min(len(subset), 100):
+    if len([photo for photo in available if photo in wanted]) < min(len(subset), 100):
         raise ValueError("Too few photos are cached. Check the connection and run up again.")
     with progress.log() as handle:
         handle.write(f"{len(available)} CC0 photos cached locally.\n")

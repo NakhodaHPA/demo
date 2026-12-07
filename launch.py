@@ -184,8 +184,9 @@ def main():
         try:
             start(args, cluster, LANES, parser)
         except KeyboardInterrupt:
-            progress.stop()
+            pass
         finally:
+            progress.stop()
             # Ctrl+C ends the demo, also during startup. The stopped cluster frees the memory
             # of Docker and keeps its state, and ./demo.sh starts it again.
             if cluster.cluster_owner().is_file():
@@ -230,4 +231,15 @@ if __name__ == "__main__":
         if isinstance(exc, subprocess.SubprocessError) and progress.LOG.exists():
             print(f"The last lines of {progress.LOG}:", file=sys.stderr)
             print("".join(progress.LOG.read_text(errors="replace").splitlines(True)[-15:]), file=sys.stderr)
+        raise SystemExit(1) from exc
+    except Exception as exc:  # an error we did not expect: keep the details in the log
+        import traceback
+
+        import progress
+
+        progress.stop()
+        with progress.log() as handle:
+            traceback.print_exc(file=handle)
+        print(f"The demo stopped because of an unexpected error: {exc!r}\n"
+              f"The details are in {progress.LOG}. Please send us this file.", file=sys.stderr)
         raise SystemExit(1) from exc
