@@ -4,7 +4,7 @@
 
 const $ = (selector) => document.querySelector(selector);
 const LANES = {
-  nakhoda: { color: "--m-nakhoda", marker: "circle", dash: [], hatch: "", note: "CPU target 60%. Adds replicas when requests grow or its forecast expects growth, and removes them when CPU use drops." },
+  nakhoda: { color: "--m-nakhoda", marker: "circle", dash: [], hatch: "", note: "CPU target 60%. Adds replicas based on the growth in requests or its forecast, and removes them based on the CPU use of its pods. The count never falls below what CPU use asks for." },
   hpa: { color: "--m-hpa", marker: "square", dash: [7, 4], hatch: "/", note: "CPU target 50%. The Kubernetes default. Adds replicas when CPU use rises and keeps them for 5 minutes." },
   fasthpa: { color: "--m-fasthpa", marker: "triangle", dash: [2, 3], hatch: "\\", note: "CPU target 50%. Works like HPA but keeps extra replicas for 30 s." },
   predictive: { color: "--m-phpa", marker: "down", dash: [9, 3, 2, 3], hatch: ".", note: "CPU target 50%. HPA with a linear forecast of the replica count." },
